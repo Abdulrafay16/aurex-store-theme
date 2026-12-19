@@ -1,0 +1,36 @@
+/* ==========================================================================
+   Footer. Mobile-first; column layout changes are in responsive.css.
+   ========================================================================== */
+.aurex-footer { position: relative; overflow: hidden; padding-top: clamp(3rem, 2rem + 4vw, 5rem); background: var(--aurex-navy); color: rgba(255, 255, 255, 0.74); }
+.aurex-footer__grid { display: grid; grid-template-columns: 1fr; gap: var(--aurex-space-7); padding-bottom: var(--aurex-space-7); }
+.aurex-footer__brand p { max-width: 38ch; margin: var(--aurex-space-4) 0; }
+.aurex-footer .aurex-brand--footer,
+.aurex-footer .aurex-brand--footer:hover { color: var(--aurex-white); text-decoration: none; }
+.aurex-brand--footer .aurex-brand__mark { color: #7ea6ff; }
+.aurex-footer .custom-logo { max-height: 40px; }
+
+.aurex-footer h2 { margin-bottom: var(--aurex-space-4); color: var(--aurex-white); font-size: 0.9375rem; letter-spacing: 0; }
+.aurex-footer ul { margin: 0; padding: 0; list-style: none; }
+.aurex-footer a { color: rgba(255, 255, 255, 0.78); text-decoration: none; }
+.aurex-footer a:hover { color: var(--aurex-white); text-decoration: underline; }
+.aurex-footer__menu li + li { margin-top: 0.15rem; }
+.aurex-footer__menu a { display: inline-block; padding-block: 0.4rem; }
+
+/* Contact details */
+.aurex-contact { display: grid; gap: 0.6rem; margin-bottom: var(--aurex-space-5) !important; }
+.aurex-contact li { display: flex; align-items: flex-start; gap: 0.65rem; font-size: var(--aurex-fs-sm); }
+.aurex-contact .aurex-icon { margin-top: 2px; color: #7ea6ff; }
+
+/* Social links */
+.aurex-social { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.aurex-social__item { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 50%; color: var(--aurex-white); transition: background-color var(--aurex-fast) ease, border-color var(--aurex-fast) ease; }
+a.aurex-social__item:hover { border-color: var(--aurex-white); background: rgba(255, 255, 255, 0.1); text-decoration: none; }
+.aurex-social__item.is-placeholder { border-style: dashed; color: rgba(255, 255, 255, 0.4); }
+
+/* Legal line */
+.aurex-footer__bottom { display: flex; flex-direction: column; gap: 0.35rem; padding-block: var(--aurex-space-5); border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.8125rem; }
+.aurex-footer__bottom p { margin: 0; }
+.aurex-footer__note { color: rgba(255, 255, 255, 0.6); }
+
+/* Oversized wordmark, cropped by the footer edge. Decorative only. */
+.aurex-footer__mark { margin-top: var(--aurex-space-4); color: rgba(255, 255, 255, 0.05); font-family: var(--aurex-font-heading); font-size: min(21vw, 20rem); font-weight: 800; letter-spacing: 0.04em; line-height: 0.74; text-align: center; white-space: nowrap; user-select: none; pointer-events: none; transform: translateY(14%); }

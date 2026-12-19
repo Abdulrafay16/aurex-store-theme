@@ -1,0 +1,18 @@
+# Task checklist
+- [x] Audit uploaded theme (docs/AUDIT.md)
+- [x] Architecture and master file tree (docs/ARCHITECTURE.md)
+- [x] Foundation: setup, enqueue, security, images, template functions, customizer, WooCommerce basics
+- [x] Fonts self-hosted with licences
+- [x] Design system tokens and components (global.css)
+- [x] Header: announcement bar, sticky glass bar, nav, submenus, search, account, cart count
+- [x] Footer: brand, menus, contact, social, legal line
+- [x] Templates: index, front-page (baseline), page, single, archive, search, 404, comments
+- [x] screenshot.png
+- [x] Tests that could be run in the sandbox (docs/TESTING.md)
+- [ ] Phase 3: homepage (18 sections), Customizer fields for homepage and banners, brand imagery
+- [ ] Phase 4: shop, category archives, sorting, pagination, product cards, search results
+- [ ] Phase 5: single product, gallery, variations, quantity, reviews, related, upsells
+- [ ] Phase 6: cart, checkout (block), account, notices, coupons, AJAX cart
+- [ ] Phase 7: 3D tilt, scroll reveals (prefers-reduced-motion), responsive polish, accessibility pass
+- [ ] Phase 8: SEO, schema compatibility, security review, performance
+- [ ] Phase 9: full test pass, 15-product CSV, final ZIP, deployment guide
