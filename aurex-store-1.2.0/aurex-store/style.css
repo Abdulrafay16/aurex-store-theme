@@ -1,0 +1,15 @@
+/*
+Theme Name: AUREX Store
+Theme URI: https://aurex.page.gd/
+Author: AUREX Engineering
+Description: Custom-coded, lightweight classic theme for the AUREX premium electronics store. Built for WooCommerce, works without it, and needs no page builder or build tools.
+Version: 1.2.0
+Requires at least: 6.5
+Requires PHP: 8.0
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: aurex-store
+Tags: e-commerce, custom-logo, custom-menu, featured-images, threaded-comments, translation-ready, accessibility-ready
+*/
+
+/* Theme styles live in assets/css/ and are enqueued by inc/enqueue.php. */

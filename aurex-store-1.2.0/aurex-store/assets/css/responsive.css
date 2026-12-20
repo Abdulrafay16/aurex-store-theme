@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Responsive overrides, mobile-first. Breakpoints: 768, 1024, 1440, 1920.
+   This file is always loaded last so it can override component defaults.
+   ========================================================================== */
+
+/* Small mobile */
+@media (max-width: 380px) {
+	.aurex-brand { font-size: 1.15rem; letter-spacing: 0.1em; }
+	.aurex-brand__mark { width: 22px; height: 22px; }
+	.aurex-icon-button { width: 42px; height: 42px; }
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+	:root { --aurex-gutter: 1.5rem; --aurex-header-h: 72px; }
+	.aurex-post-grid { grid-template-columns: repeat(2, 1fr); gap: var(--aurex-space-6); }
+	.aurex-footer__grid { grid-template-columns: 1.4fr 1fr 1fr; gap: var(--aurex-space-6); }
+	.aurex-footer__brand { grid-column: 1 / -1; }
+	.aurex-footer__bottom { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+/* Laptop and desktop: full navigation */
+@media (min-width: 1024px) {
+	:root { --aurex-gutter: 2rem; --aurex-header-h: 80px; }
+
+	.aurex-menu-toggle { display: none; }
+	.aurex-header__brand { margin-right: 0; }
+	.aurex-header__inner { gap: var(--aurex-space-5); }
+	.aurex-header__actions { margin-left: auto; }
+
+	.aurex-navigation,
+	.js .aurex-navigation,
+	.no-js .aurex-navigation {
+		position: static;
+		display: block;
+		flex: 1;
+		order: 0;
+		padding: 0;
+		overflow: visible;
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		visibility: visible;
+		opacity: 1;
+		transform: none;
+		transition: none;
+		max-height: none !important;
+	}
+	.aurex-navigation ul.aurex-navigation__list { display: flex; align-items: center; gap: 0.25rem; }
+	.aurex-navigation li { position: relative; flex-wrap: nowrap; border: 0; }
+	.aurex-navigation a { flex: none; position: relative; padding: 0.6rem 0.9rem; border-radius: var(--aurex-radius-pill); font-size: 0.9375rem; }
+	.aurex-navigation a::after { content: ""; position: absolute; left: 0.9rem; right: 0.9rem; bottom: 0.3rem; height: 2px; border-radius: 2px; background: var(--aurex-blue); transform: scaleX(0); transform-origin: left; transition: transform var(--aurex-medium) var(--aurex-ease); }
+	.aurex-navigation a:hover::after,
+	.aurex-navigation .current-menu-item > a::after,
+	.aurex-navigation .current-menu-ancestor > a::after,
+	.aurex-navigation .current_page_item > a::after { transform: scaleX(1); }
+	.aurex-navigation li.menu-item-has-children > a { padding-right: 0.2rem; }
+	.aurex-navigation li.menu-item-has-children > a::after { right: 0.2rem; }
+	.aurex-submenu-toggle { width: 32px; height: 32px; margin-right: 0.25rem; }
+	.no-js .aurex-submenu-toggle { display: none; }
+
+	/* Dropdown */
+	.aurex-navigation .sub-menu,
+	.no-js .aurex-navigation .sub-menu {
+		position: absolute;
+		top: 100%;
+		left: 0;
+		z-index: 2;
+		display: block;
+		min-width: 230px;
+		padding: 0.5rem;
+		background: var(--aurex-white);
+		border: 1px solid var(--aurex-border);
+		border-radius: var(--aurex-radius);
+		box-shadow: var(--aurex-shadow);
+		visibility: hidden;
+		opacity: 0;
+		transform: translateY(6px);
+		transition: opacity var(--aurex-fast) ease, transform var(--aurex-medium) var(--aurex-ease), visibility 0s linear var(--aurex-medium);
+	}
+	.aurex-navigation li:hover > .sub-menu,
+	.aurex-navigation li.is-open > .sub-menu { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+	.aurex-navigation .sub-menu li { display: block; }
+	.aurex-navigation .sub-menu a { display: block; padding: 0.6rem 0.8rem; border-radius: var(--aurex-radius-sm); }
+	.aurex-navigation .sub-menu a::after { display: none; }
+	.aurex-navigation .sub-menu a:hover { background: var(--aurex-grey); }
+
+	/* Search panel as a calm full-width bar. */
+	.js .aurex-search-panel { padding-block: 1.5rem 1.75rem; }
+
+	.aurex-post-grid { grid-template-columns: repeat(3, 1fr); }
+	.aurex-footer__grid { grid-template-columns: 1.6fr 1fr 1fr; gap: var(--aurex-space-8); }
+	.aurex-footer__brand { grid-column: auto; }
+}
+
+/* Large desktop */
+@media (min-width: 1440px) {
+	:root { --aurex-container: 1320px; }
+}
+
+/* Very large screens: keep content centred and proportionate. */
+@media (min-width: 1920px) {
+	:root { --aurex-container: 1440px; }
+	html { font-size: 106.25%; }
+}

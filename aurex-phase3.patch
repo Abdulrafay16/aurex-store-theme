@@ -1,0 +1,1801 @@
+From 092d4dabfd4e8a308bf0c2714812ff92aade0353 Mon Sep 17 00:00:00 2001
+From: "Claude (AI assistant)" <noreply@anthropic.com>
+Date: Sun, 20 Dec 2026 19:13:13 +0000
+Subject: [PATCH] Phase 3: complete premium homepage (v1.2.0)
+
+- Add inc/homepage.php: AUREX Homepage Customizer panel and WooCommerce data helpers
+- Add template-parts/homepage/* (hero, trust, categories, product-section, showcase,
+  promos, story, newsletter) and template-parts/products/product-card.php
+- Replace front-page.php baseline with the homepage; static front page content still shown after sections
+- Add assets/css/homepage.css (front page only); no new JavaScript
+- Extend helpers: aurex_store_defaults filter, icons, brand mark, shop URL
+- Newsletter is visual only (disabled controls + visible note); no testimonials or reviews
+- Update README, AUDIT, ARCHITECTURE, TASK_CHECKLIST, TESTING, KNOWN_LIMITATIONS, PROJECT_STATE
+---
+ PROJECT_STATE.md                            |  73 ++--
+ README.md                                   |  16 +-
+ assets/css/global.css                       |   4 +
+ assets/css/homepage.css                     | 167 ++++++++
+ docs/ARCHITECTURE.md                        |  14 +-
+ docs/AUDIT.md                               |  27 ++
+ docs/KNOWN_LIMITATIONS.md                   |   7 +
+ docs/PROJECT_STATE.md                       |  73 ++--
+ docs/TASK_CHECKLIST.md                      |   3 +-
+ docs/TESTING.md                             |  41 ++
+ front-page.php                              |  89 +++-
+ functions.php                               |   3 +-
+ inc/homepage.php                            | 439 ++++++++++++++++++++
+ inc/template-functions.php                  |  39 +-
+ style.css                                   |   2 +-
+ template-parts/homepage/categories.php      |  59 +++
+ template-parts/homepage/hero.php            |  66 +++
+ template-parts/homepage/newsletter.php      |  42 ++
+ template-parts/homepage/product-section.php |  40 ++
+ template-parts/homepage/promos.php          |  60 +++
+ template-parts/homepage/showcase.php        |  46 ++
+ template-parts/homepage/story.php           |  33 ++
+ template-parts/homepage/trust.php           |  46 ++
+ template-parts/products/product-card.php    |  64 +++
+ 24 files changed, 1369 insertions(+), 84 deletions(-)
+ create mode 100644 assets/css/homepage.css
+ create mode 100644 inc/homepage.php
+ create mode 100644 template-parts/homepage/categories.php
+ create mode 100644 template-parts/homepage/hero.php
+ create mode 100644 template-parts/homepage/newsletter.php
+ create mode 100644 template-parts/homepage/product-section.php
+ create mode 100644 template-parts/homepage/promos.php
+ create mode 100644 template-parts/homepage/showcase.php
+ create mode 100644 template-parts/homepage/story.php
+ create mode 100644 template-parts/homepage/trust.php
+ create mode 100644 template-parts/products/product-card.php
+
+diff --git a/PROJECT_STATE.md b/PROJECT_STATE.md
+index efbd831..1abbecc 100644
+--- a/PROJECT_STATE.md
++++ b/PROJECT_STATE.md
+@@ -1,52 +1,59 @@
+ # PROJECT_STATE.md: AUREX Store theme
+ 
+-Last updated: 19 December 2026. Theme version: **1.1.0**. Resume phrase: `CONTINUE AUREX FROM PROJECT_STATE.md`
++Last updated: 20 December 2026. Theme version: **1.2.0**. Branch: `feature/phase-3-homepage` (not merged into `main`). Resume phrase: `CONTINUE AUREX FROM PROJECT_STATE.md`
+ 
+ ## Status
+ | Phase | Status |
+ |---|---|
+-| 1 Architecture and foundation | DONE |
+-| 2 Design system, global CSS, header, footer | DONE |
+-| 3 Homepage and premium sections | NEXT |
+-| 4 Shop and category pages | not started |
++| 1 Architecture and foundation | DONE (v1.1.0) |
++| 2 Design system, global CSS, header, footer | DONE (v1.1.0) |
++| 3 Homepage | DONE, awaiting your review (v1.2.0) |
++| 4 Shop and category pages | NEXT, not started (waits for your Phase 3 approval) |
+ | 5 Single product and interactions | not started |
+ | 6 Cart, checkout, account | not started |
+ | 7 Responsive, 3D animation, accessibility | not started |
+ | 8 SEO, security, performance, compatibility | not started |
+ | 9 Testing, 15-product CSV, final ZIP | not started |
+ 
++## Phase 3 delivered
++- `inc/homepage.php`: Customizer panel "AUREX Homepage" (hero, section switches and counts, trust items, two banners, brand story, newsletter text) and WooCommerce data helpers.
++- `front-page.php` plus `template-parts/homepage/` (hero, trust, categories, product-section, showcase, promos, story, newsletter) and `template-parts/products/product-card.php`.
++- `assets/css/homepage.css` (front page only). No new JavaScript.
++- Small extensions to Phase 2 code: defaults filter, four icons, brand mark helper, shop URL helper, version 1.2.0.
++- Docs updated: README, AUDIT, ARCHITECTURE, TASK_CHECKLIST, TESTING, KNOWN_LIMITATIONS, this file.
++
+ ## Baseline decisions (do not change without a technical reason)
+-- Built on top of the uploaded `aurex-phase1-phase2-theme.zip`. Naming kept: functions `aurex_store_*`, constants `AUREX_STORE_*`, CSS `.aurex-*`, tokens `--aurex-*`, text domain `aurex-store`.
+-- Classic PHP theme, no build step, no Node/Composer/React, vanilla JS, WooCommerce through hooks. No bundle script.
+-- `header.php` opens `<main id="primary" class="aurex-main">`; `footer.php` closes it. Templates add containers only.
+-- Later-phase CSS/JS (`homepage, shop, product, cart, checkout, account, animations`, `cart.js, product-gallery.js, animations.js`) are enqueued by `inc/enqueue.php` only when the file exists and the page needs it. Just add the file.
+-- Checkout: support the WooCommerce Checkout/Cart **blocks** (default in WooCommerce 10.x); style, never replace.
+-- Currency is WooCommerce's setting (PKR for the demo); never hardcode.
+-- WordPress default image sizes untouched until tested; GD only; WebP optional.
+-- No sidebar.php (not needed). Shop filters, if built, use their own widget area.
+-- Fonts self-hosted (Plus Jakarta Sans, Inter, Latin variable WOFF2).
+-
+-## Files delivered
+-See `docs/ARCHITECTURE.md` (master tree with status), `docs/AUDIT.md`, `docs/TASK_CHECKLIST.md`, `docs/TESTING.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/INSTALLATION.md`.
+-
+-## Next exact task (Phase 3, start here)
+-1. Create `inc/homepage.php` (loaded from `functions.php` list) with Customizer fields for homepage sections and promo banners, plus helpers that query real WooCommerce products (best sellers, new arrivals, featured, categories).
+-2. Build `template-parts/homepage/` parts for the 18 sections in order: announcement bar and header (done), hero, featured product, shop by category, best sellers, new arrivals, promo banner, collections, brand story, technology benefits, testimonials, newsletter, trust and service info, footer (done).
+-3. Replace the body of `front-page.php` with those parts (fall back to page content if WooCommerce is off).
+-4. Add `assets/css/homepage.css`. Newsletter form, if made functional, needs a nonce and a sanitized handler.
+-5. Run the same checks as `docs/TESTING.md` plus a 64-combination overflow pass.
+-
+-## Decisions I need from you before Phase 3 or Phase 9
+-1. **Product and hero imagery.** I cannot make realistic product photos and the brief forbids mockups. Please supply real JPG photos (your own, or licensed). Until then the homepage uses WooCommerce's own placeholder and a typographic hero.
+-2. **Testimonials.** Brief wants them, rules forbid fake ones. Default: section is editable and hidden until real quotes are entered. OK?
+-3. **Newsletter.** Visual only, or a working signup stored safely in WordPress?
++- Naming: functions `aurex_store_*`, constants `AUREX_STORE_*`, CSS `.aurex-*`, tokens `--aurex-*`, text domain `aurex-store`.
++- Classic PHP theme, no build step, no Node/Composer/React, vanilla JS, WooCommerce through hooks.
++- `header.php` opens `<main id="primary" class="aurex-main">`, `footer.php` closes it; templates only add containers.
++- Page CSS/JS for later phases is enqueued by `inc/enqueue.php` only if the file exists and the page needs it. Add `shop.css`, `product.css`, `cart.css`, `checkout.css`, `account.css`, `animations.css` and `cart.js`, `product-gallery.js`, `animations.js` and they load automatically.
++- Page-specific CSS keeps its own tablet and desktop media queries inside the file.
++- Checkout: style the WooCommerce Cart/Checkout **blocks**, never replace them.
++- Currency is WooCommerce's setting (PKR); never hardcode.
++- Default WordPress image sizes untouched; GD only; WebP optional; all product and banner images JPG.
++- Homepage product panels use `mix-blend-mode: multiply`, so product photos need white or light backgrounds.
++- No testimonials or fake reviews. Newsletter is visual only (disabled controls plus a visible note).
++- No sidebar.php.
++
++## Next exact task (Phase 4, start here, only after you approve Phase 3)
++1. Add `assets/css/shop.css` and `inc/woocommerce-hooks.php` (loaded from `functions.php`), using hooks first.
++2. Shop and category archives: header block (title, description, result count), toolbar (sorting, optional price filter), responsive product grid reusing `template-parts/products/product-card.php`, pagination, empty state, product search results.
++3. Style WooCommerce notices and breadcrumbs.
++4. Template overrides in `woocommerce/` only if a hook cannot do the job; document the WooCommerce template version in each file header.
++5. Run the same checks as `docs/TESTING.md`, including the 64-combination overflow pass.
++
++## What I need from you
++1. **Review Phase 3** (desktop and phone) and tell me what to change.
++2. **Real JPG product photos** (and ideally one image per category): white or light-grey background, about 1000 x 1000 px, under 500 KB. Needed for the final catalogue and CSV in Phase 9.
++3. Say whether banner 1 and 2 should link to specific categories (default is the shop page).
+ 
+ ## Known issues and unresolved
+-- None open in the theme code. Not tested on PHP 8.4.28 / WordPress 7.0.2 / your host (see docs/TESTING.md, "NOT TESTED").
+-- Sandbox note: my test WooCommerce emitted one early-translation PHP notice only during a WP-CLI activation; page requests logged none.
++- Not tested on PHP 8.4.28, WordPress 7.0.2 or the live host (see docs/TESTING.md).
++- Sandbox test data (products, images, one order) is not part of the theme.
++- I could not push to GitHub from my environment (no credentials). The branch is delivered as a git bundle and a patch (see the final message).
+ 
+ ## Test environment (rebuild if needed)
+-PHP 8.3, MariaDB 10.11, WordPress trunk, WooCommerce 10.6.0, headless Chromium (puppeteer-core with @sparticuz/chromium) for overflow and behaviour checks, jsdom for script tests.
++PHP 8.3, MariaDB 10.11, WordPress trunk, WooCommerce 10.6.0, headless Chromium via puppeteer-core with @sparticuz/chromium, jsdom for script tests, css-tree for CSS parsing.
+ 
+ ## How to resume
+-In a new chat, upload the latest theme ZIP and this file, then send: `CONTINUE AUREX FROM PROJECT_STATE.md`.
++Upload the latest theme ZIP and this file in a new chat, then send: `CONTINUE AUREX FROM PROJECT_STATE.md`.
+diff --git a/README.md b/README.md
+index 2bba9fc..d413fef 100644
+--- a/README.md
++++ b/README.md
+@@ -2,7 +2,7 @@
+ 
+ Custom-coded classic theme for the AUREX premium electronics store. PHP, semantic HTML5, CSS3 and vanilla JavaScript. No page builder, no build step, no paid dependencies. Works without WooCommerce; WooCommerce features switch on when the plugin is active.
+ 
+-**Version 1.1.0 (checkpoint after Phase 2 of 9).** This release contains the foundation, design system, header and footer. The homepage sections, shop, product, cart, checkout and account designs are later phases (see `docs/PROJECT_STATE.md`).
++**Version 1.2.0 (checkpoint after Phase 3 of 9).** This release adds the complete homepage on top of the Phase 1 and 2 foundation. Shop, product, cart, checkout and account designs are later phases (see `docs/PROJECT_STATE.md`).
+ 
+ ## Requirements
+ - WordPress 6.5 or newer, PHP 8.0 or newer (written for PHP 8.4).
+@@ -17,11 +17,23 @@ Custom-coded classic theme for the AUREX premium electronics store. PHP, semanti
+ 
+ Full guide: `docs/INSTALLATION.md`.
+ 
++## Homepage (Phase 3)
++Sections, in order: hero (headline, buttons and a WooCommerce product), trust indicators, shop by category, best sellers, featured product showcase, two promotional banners, new arrivals, brand story and a newsletter block. There are no testimonials or reviews. The newsletter is **visual only**: its fields are disabled and a note says nothing is collected.
++
++- **Products and categories come from WooCommerce.** Nothing is hardcoded. Prices, sale state and add-to-cart buttons are WooCommerce's own, so variable products show "Select options" and out-of-stock products cannot be bought.
++- **Hero product**: the product ID set in the Customizer, else a featured product, else the newest product that has an image.
++- **Best sellers** use real sales. Until the store has sales, products tagged **best-seller** are shown; if there are none, the section stays hidden rather than showing a wrong label.
++- **Featured showcase**: a product marked Featured (star in the products list), different from the hero product when possible.
++- **Edit it all** in Appearance, Customize, **AUREX Homepage**: texts, buttons, banner images and links, trust items, brand story, and a switch for every section. Empty sections are hidden from visitors; only users who can edit the theme see a short hint explaining why.
++- **Product photos must be JPG.** Use a white or light-grey background, square or near square, ideally 1000 x 1000 px and under 500 KB. The layout blends white photo backgrounds into the grey panels; photos with dark or coloured backgrounds will not blend.
++- Works without WooCommerce: the hero, trust items, banners, story and newsletter block still appear and the product sections are skipped.
++
+ ## What is in this release
+ - Design system: colour, type, spacing, shadow and motion tokens, buttons, forms, cards, badges, glass surface.
+ - Self-hosted variable fonts (Plus Jakarta Sans, Inter, Latin subset, SIL OFL licence files included).
+ - Sticky glass header with announcement bar, search panel, account link and WooCommerce cart count, accessible mobile menu and dropdown submenus.
+ - Footer with brand, two menus, optional contact details, social links and an oversized wordmark.
++- Homepage sections as template parts in `template-parts/homepage/` and a reusable product card in `template-parts/products/`.
+ - Standard templates: index, front page, page, single, archive, search, 404, comments.
+ - WooCommerce: theme support, shared page container, live cart-count refresh. Shop layouts come in Phase 4 onward.
+ - Security helpers, admin-only environment report (Tools, Site Health, Info).
+@@ -30,7 +42,7 @@ Full guide: `docs/INSTALLATION.md`.
+ See `docs/ARCHITECTURE.md` for the master file tree and phase plan.
+ 
+ ## Performance notes
+-Four small stylesheets and two deferred scripts on every page, two preloaded font files, no jQuery, no external requests. Page-specific styles from later phases load only where needed. Core Web Vitals are targets, not guarantees, especially on free shared hosting.
++Four small stylesheets and two deferred scripts on every page (plus `homepage.css` on the front page only; no new JavaScript in Phase 3), two preloaded font files, no jQuery, no external requests. Page-specific styles from later phases load only where needed. Core Web Vitals are targets, not guarantees, especially on free shared hosting.
+ 
+ ## Security notes
+ All output is escaped, all Customizer input is sanitized, no custom forms exist yet (any future one must use nonces and capability checks). Set `define( 'DISALLOW_FILE_EDIT', true );` in `wp-config.php` to disable the in-dashboard file editor.
+diff --git a/assets/css/global.css b/assets/css/global.css
+index 47fa4da..25c4527 100644
+--- a/assets/css/global.css
++++ b/assets/css/global.css
+@@ -236,6 +236,10 @@ input[type="submit"]:hover {
+ .aurex-button--outline:hover { background: var(--aurex-navy); border-color: var(--aurex-navy); color: var(--aurex-white); box-shadow: none; }
+ .aurex-button--light { background: var(--aurex-white); color: var(--aurex-navy); }
+ .aurex-button--light:hover { background: var(--aurex-grey); color: var(--aurex-navy); box-shadow: none; }
++.aurex-button--outline-light { background: transparent; border-color: rgba(255, 255, 255, 0.4); color: var(--aurex-white); }
++.aurex-button--outline-light:hover { background: var(--aurex-white); border-color: var(--aurex-white); color: var(--aurex-navy); box-shadow: none; }
++.aurex-text-link { display: inline-block; margin-block: -0.5rem; padding-block: 0.5rem; color: var(--aurex-navy); font-weight: 650; text-decoration: underline; text-decoration-color: var(--aurex-border-strong); text-underline-offset: 0.3em; transition: text-decoration-color var(--aurex-fast) ease, color var(--aurex-fast) ease; }
++.aurex-text-link:hover { color: var(--aurex-blue); text-decoration-color: currentColor; }
+ .aurex-button--small { min-height: 40px; padding: 0.5rem 1.1rem; font-size: var(--aurex-fs-sm); }
+ .aurex-button--large { min-height: 56px; padding: 0.9rem 2rem; font-size: 1rem; }
+ 
+diff --git a/assets/css/homepage.css b/assets/css/homepage.css
+new file mode 100644
+index 0000000..f149c64
+--- /dev/null
++++ b/assets/css/homepage.css
+@@ -0,0 +1,167 @@
++/* ==========================================================================
++   Homepage (Phase 3). Loaded only on the front page.
++   Mobile-first; tablet and desktop rules are at the end of this file.
++   ========================================================================== */
++
++.aurex-home .aurex-section { padding-block: calc(var(--aurex-section) * 0.75); }
++.aurex-home-hint { max-width: 60ch; margin: 1rem auto; padding: 0.75rem 1rem; border: 1px dashed var(--aurex-border-strong); border-radius: var(--aurex-radius-sm); color: var(--aurex-muted); font-size: var(--aurex-fs-sm); }
++
++/* Section heading row */
++.aurex-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; margin-bottom: var(--aurex-space-6); }
++.aurex-section-head h2 { margin: 0; font-size: var(--aurex-fs-xl); }
++
++/* ---------- Hero ---------- */
++.aurex-hero { padding-block: clamp(1.5rem, 0.5rem + 4vw, 4.5rem) clamp(2rem, 1rem + 4vw, 4.5rem); }
++.aurex-hero__inner { display: grid; gap: var(--aurex-space-6); align-items: center; }
++.aurex-hero__title { max-width: 11ch; margin-bottom: var(--aurex-space-4); }
++.aurex-hero__text { margin-bottom: 0; }
++.aurex-hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: var(--aurex-space-5); }
++
++.aurex-hero__stage { position: relative; }
++.aurex-hero__media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--aurex-radius-lg); background: var(--aurex-grey); isolation: isolate; }
++.aurex-hero__media::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(62% 62% at 50% 42%, #ffffff 0%, rgba(255, 255, 255, 0) 72%); }
++.aurex-hero__image { width: 100%; height: 100%; padding: 9% 9% 22%; object-fit: contain; mix-blend-mode: multiply; transition: transform 600ms var(--aurex-ease); }
++.aurex-hero__media:hover .aurex-hero__image { transform: scale(1.03); }
++.aurex-hero__chip { position: absolute; right: var(--aurex-space-3); bottom: var(--aurex-space-3); left: var(--aurex-space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--aurex-space-3); padding: 0.75rem 0.75rem 0.75rem 1.1rem; border-radius: var(--aurex-radius); }
++.aurex-hero__chip p { margin: 0; line-height: 1.3; }
++.aurex-hero__chip .aurex-button { flex: none; white-space: nowrap; }
++.aurex-hero__chip-name { color: var(--aurex-navy); font-family: var(--aurex-font-heading); font-weight: 700; }
++.aurex-hero__chip-price { color: var(--aurex-muted); font-size: var(--aurex-fs-sm); }
++.aurex-hero__chip-price del { margin-right: 0.35rem; }
++.aurex-hero__chip-price ins { color: var(--aurex-navy); font-weight: 650; text-decoration: none; }
++.aurex-hero__stage--mark { display: grid; place-items: center; aspect-ratio: 1 / 1; border-radius: var(--aurex-radius-lg); background: var(--aurex-grey); color: #d3dae6; }
++.aurex-hero__stage--mark svg { width: 48%; height: auto; }
++
++/* ---------- Trust indicators ---------- */
++.aurex-trust { border-block: 1px solid var(--aurex-border); }
++.aurex-trust__list { display: grid; grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; }
++.aurex-trust__item { display: flex; align-items: flex-start; gap: 0.9rem; padding-block: 1.1rem; }
++.aurex-trust__item + .aurex-trust__item { border-top: 1px solid var(--aurex-border); }
++.aurex-trust__icon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--aurex-grey); color: var(--aurex-blue); }
++.aurex-trust__title { margin: 0 0 0.15rem; font-size: 1rem; letter-spacing: -0.01em; }
++.aurex-trust__item p { margin: 0; color: var(--aurex-muted); font-size: var(--aurex-fs-sm); line-height: 1.45; }
++
++/* ---------- Categories ---------- */
++.aurex-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
++.aurex-categories__item { display: flex; min-width: 0; }
++.aurex-category { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: flex-end; min-height: 190px; padding: 1rem; overflow: hidden; border-radius: var(--aurex-radius); background: var(--aurex-grey); color: var(--aurex-navy); text-decoration: none; isolation: isolate; transition: box-shadow var(--aurex-medium) var(--aurex-ease); }
++.aurex-category:hover { color: var(--aurex-navy); box-shadow: var(--aurex-shadow); }
++.aurex-category__image { position: absolute; top: 6%; right: 4%; z-index: -1; width: 68%; height: 62%; object-fit: contain; mix-blend-mode: multiply; transition: transform 500ms var(--aurex-ease); }
++.aurex-category:hover .aurex-category__image { transform: translateY(-4px) scale(1.04); }
++.aurex-category__name { font-family: var(--aurex-font-heading); font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
++.aurex-category__count { color: var(--aurex-muted); font-size: var(--aurex-fs-sm); }
++.aurex-categories--bento .aurex-categories__item:first-child { grid-column: 1 / -1; }
++.aurex-categories--bento .aurex-categories__item:first-child .aurex-category { min-height: 260px; }
++.aurex-categories--bento .aurex-categories__item:first-child .aurex-category__name { font-size: var(--aurex-fs-lg); }
++
++/* ---------- Product grid and card ---------- */
++.aurex-product-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--aurex-space-5) 0.75rem; }
++.aurex-product-card { display: flex; flex-direction: column; min-width: 0; }
++.aurex-product-card__media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--aurex-radius); background: var(--aurex-grey); }
++.aurex-section--grey .aurex-product-card__media { background: var(--aurex-white); }
++.aurex-product-card__image { width: 100%; height: 100%; padding: 8%; object-fit: contain; mix-blend-mode: multiply; transition: transform 500ms var(--aurex-ease); }
++.aurex-product-card:hover .aurex-product-card__image { transform: scale(1.04); }
++.aurex-product-card__badges { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; gap: 0.35rem; }
++.aurex-product-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.25rem; padding-top: 0.85rem; }
++.aurex-product-card__category { margin: 0; color: var(--aurex-muted); font-size: 0.8125rem; }
++.aurex-product-card__title { margin: 0; font-size: 1rem; line-height: 1.3; letter-spacing: -0.01em; }
++.aurex-product-card__title a { color: var(--aurex-navy); text-decoration: none; }
++.aurex-product-card__title a:hover { color: var(--aurex-blue); }
++.aurex-product-card__price { color: var(--aurex-navy); font-size: 0.9375rem; font-weight: 650; }
++.aurex-product-card__price del { margin-right: 0.35rem; color: var(--aurex-muted); font-weight: 400; }
++.aurex-product-card__price ins { text-decoration: none; }
++.aurex-product-card__action { margin-top: auto; padding-top: 0.75rem; }
++
++/* WooCommerce's own buttons inside cards and the showcase. */
++.aurex-product-card .button,
++.aurex-showcase .button { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0.55rem 1rem; border: 1px solid var(--aurex-border-strong); border-radius: var(--aurex-radius-pill); background: transparent; color: var(--aurex-navy); font-size: 0.875rem; font-weight: 650; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--aurex-fast) ease, color var(--aurex-fast) ease, border-color var(--aurex-fast) ease; }
++.aurex-product-card .button:hover { border-color: var(--aurex-navy); background: var(--aurex-navy); color: var(--aurex-white); }
++.aurex-product-card .button.loading, .aurex-showcase .button.loading { opacity: 0.6; pointer-events: none; }
++.aurex-product-card .button.added { border-color: var(--aurex-navy); background: var(--aurex-navy); color: var(--aurex-white); }
++.aurex-product-card .added_to_cart, .aurex-showcase .added_to_cart { display: block; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; text-align: center; }
++
++/* ---------- Featured showcase ---------- */
++.aurex-showcase__inner { display: grid; gap: var(--aurex-space-6); align-items: center; }
++.aurex-showcase__stage { display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--aurex-radius-lg); background: var(--aurex-grey); }
++.aurex-showcase__image { width: 100%; height: 100%; padding: 8%; object-fit: contain; mix-blend-mode: multiply; }
++.aurex-showcase__label { margin: 0 0 0.75rem; color: #9fbcff; font-size: var(--aurex-fs-sm); font-weight: 650; }
++.aurex-showcase h2 { font-size: var(--aurex-fs-2xl); }
++.aurex-showcase h2 a { color: var(--aurex-white); text-decoration: none; }
++.aurex-showcase__text { max-width: 52ch; color: rgba(255, 255, 255, 0.78); }
++.aurex-showcase__text p { margin-bottom: 0.75rem; }
++.aurex-showcase__price { margin: var(--aurex-space-4) 0; color: var(--aurex-white); font-family: var(--aurex-font-heading); font-size: var(--aurex-fs-lg); font-weight: 700; }
++.aurex-showcase__price del { margin-right: 0.5rem; color: rgba(255, 255, 255, 0.55); font-weight: 400; }
++.aurex-showcase__price ins { text-decoration: none; }
++.aurex-showcase__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
++.aurex-showcase__cart { flex: 1 1 200px; max-width: 280px; }
++.aurex-showcase .button { border-color: var(--aurex-blue); background: var(--aurex-blue); color: var(--aurex-white); min-height: 48px; font-size: 0.9375rem; }
++.aurex-showcase .button:hover { border-color: #5b8def; background: #5b8def; color: var(--aurex-white); }
++.aurex-showcase .added_to_cart { color: var(--aurex-white); }
++.aurex-showcase__actions .aurex-button { flex: 1 1 160px; max-width: 220px; }
++
++/* ---------- Promotional banners ---------- */
++.aurex-promos__grid { display: grid; gap: var(--aurex-space-4); }
++.aurex-promo { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 340px; padding: clamp(1.5rem, 1rem + 2vw, 2.5rem); overflow: hidden; border-radius: var(--aurex-radius-lg); color: var(--aurex-white); isolation: isolate; }
++.aurex-promo--navy { background: var(--aurex-navy); }
++.aurex-promo--blue { background: var(--aurex-blue); }
++.aurex-promo__mark { position: absolute; top: -4%; right: -6%; z-index: -1; color: rgba(255, 255, 255, 0.1); }
++.aurex-decor-mark { display: block; }
++.aurex-promo__mark svg { display: block; width: clamp(160px, 45vw, 260px); height: auto; }
++.aurex-promo__image { position: absolute; top: 0; right: 0; z-index: -1; width: 70%; height: 55%; object-fit: contain; object-position: right top; }
++.aurex-promo__content { max-width: 30rem; }
++.aurex-promo h3 { margin-bottom: 0.5rem; color: var(--aurex-white); font-size: var(--aurex-fs-xl); }
++.aurex-promo p { margin-bottom: var(--aurex-space-4); color: rgba(255, 255, 255, 0.86); }
++
++/* ---------- Brand story ---------- */
++.aurex-story__inner { display: grid; gap: var(--aurex-space-5); align-items: start; }
++.aurex-story__title { max-width: 18ch; margin: 0; font-size: var(--aurex-fs-2xl); }
++.aurex-story__body .aurex-lead { margin-bottom: var(--aurex-space-4); }
++
++/* ---------- Newsletter (visual only) ---------- */
++.aurex-newsletter { display: grid; gap: var(--aurex-space-5); padding: clamp(1.5rem, 1rem + 3vw, 3.5rem); border-radius: var(--aurex-radius-lg); background: var(--aurex-grey); }
++.aurex-newsletter h2 { margin-bottom: 0.4rem; font-size: var(--aurex-fs-xl); }
++.aurex-newsletter__text p { margin: 0; color: var(--aurex-muted); }
++.aurex-newsletter__form { display: flex; flex-direction: column; gap: 0.75rem; }
++.aurex-newsletter__form input:disabled, .aurex-newsletter__form .aurex-button:disabled { opacity: 0.65; cursor: not-allowed; }
++.aurex-newsletter__form .aurex-button:disabled:hover { background: var(--aurex-blue); box-shadow: none; }
++.aurex-newsletter__note { margin: 0.75rem 0 0; color: var(--aurex-muted); font-size: 0.8125rem; }
++
++/* ---------- Tablet ---------- */
++@media (min-width: 768px) {
++	.aurex-trust__list { grid-template-columns: repeat(2, 1fr); column-gap: var(--aurex-space-6); }
++	.aurex-trust__item + .aurex-trust__item { border-top: 0; }
++	.aurex-trust__item:nth-child(n + 3) { border-top: 1px solid var(--aurex-border); }
++	.aurex-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
++	.aurex-categories--bento .aurex-categories__item:first-child { grid-column: span 2; }
++	.aurex-category { min-height: 230px; padding: 1.25rem; }
++	.aurex-product-grid { gap: var(--aurex-space-6) var(--aurex-space-4); }
++	.aurex-promos__grid { grid-template-columns: repeat(2, 1fr); }
++	.aurex-promo { min-height: 400px; }
++	.aurex-newsletter { grid-template-columns: 1fr 1fr; align-items: center; }
++	.aurex-newsletter__form { flex-direction: row; }
++	.aurex-newsletter__form input { flex: 1; }
++	.aurex-newsletter__form .aurex-button { flex: none; }
++	.aurex-story__inner { grid-template-columns: 1fr 1fr; gap: var(--aurex-space-8); }
++}
++
++/* ---------- Desktop ---------- */
++@media (min-width: 1024px) {
++	.aurex-hero__inner { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: var(--aurex-space-8); }
++	.aurex-hero__title { max-width: 10ch; }
++	.aurex-hero__media, .aurex-hero__stage--mark { aspect-ratio: 1 / 1; }
++	.aurex-hero__chip { right: var(--aurex-space-4); bottom: var(--aurex-space-4); left: var(--aurex-space-4); }
++	.aurex-trust__list { grid-template-columns: repeat(4, 1fr); column-gap: var(--aurex-space-5); }
++	.aurex-trust__item:nth-child(n + 3) { border-top: 0; }
++	.aurex-trust__item { padding-block: 1.5rem; }
++	.aurex-categories--bento { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 250px; }
++	.aurex-categories--bento .aurex-categories__item:first-child { grid-column: span 2; grid-row: span 2; }
++	.aurex-categories--bento .aurex-category, .aurex-categories--bento .aurex-categories__item:first-child .aurex-category { min-height: 0; }
++	.aurex-categories:not(.aurex-categories--bento) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++	.aurex-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++	.aurex-showcase__inner { grid-template-columns: 1fr 1fr; gap: var(--aurex-space-8); }
++	.aurex-promo { min-height: 460px; }
++}
++
++@media (min-width: 1440px) {
++	.aurex-hero__title { max-width: 11ch; }
++}
+diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
+index 5b5f6f8..79eb5da 100644
+--- a/docs/ARCHITECTURE.md
++++ b/docs/ARCHITECTURE.md
+@@ -11,7 +11,7 @@ aurex-store/
+   functions.php             DONE   constants + module loader
+   header.php footer.php     DONE
+   index.php front-page.php page.php single.php archive.php search.php 404.php comments.php   DONE
+-  front-page.php            DONE (baseline) / TODO(3) premium homepage
++  front-page.php            DONE (Phase 3 homepage)
+   sidebar.php               not planned: no sidebars in a store theme. Shop filters in TODO(4) will use a dedicated widget area.
+   screenshot.png            DONE (rendered from the theme's own CSS)
+   README.md                 DONE
+@@ -22,10 +22,11 @@ aurex-store/
+   assets/fonts/ Plus Jakarta Sans, Inter (+ OFL licences)   DONE
+   assets/images/  TODO(3) brand and site imagery (JPG)
+   inc/  setup enqueue security images customizer template-functions woocommerce   DONE
+-        homepage.php (section data + customizer)  TODO(3)
++        homepage.php (Customizer panel + WooCommerce data helpers)  DONE (Phase 3)
+         woocommerce-hooks.php (shop/product hooks) TODO(4,5)
+   template-parts/components/  announcement-bar page-article post-card no-results   DONE
+-  template-parts/homepage/    TODO(3)     template-parts/products/  TODO(4)
++  template-parts/homepage/    DONE (hero trust categories product-section showcase promos story newsletter)
++  template-parts/products/    product-card DONE (Phase 3); more TODO(4)
+   woocommerce/                TODO(4-6)  only necessary overrides
+   docs/  AUDIT ARCHITECTURE PROJECT_STATE TASK_CHECKLIST TESTING KNOWN_LIMITATIONS INSTALLATION   DONE
+ ```
+@@ -47,3 +48,10 @@ aurex-store/
+ 7. Responsive polish, 3D animations, accessibility
+ 8. SEO, security, performance, compatibility
+ 9. Testing, corrections, final ZIP
++
++
++## Phase 3 notes
++- Homepage CSS keeps its own tablet and desktop media queries inside `homepage.css`, so one file covers the page. `responsive.css` stays for shared components.
++- Product data goes through `wc_get_products()` and `WP_Query` helpers in `inc/homepage.php`; templates only render.
++- The product card uses WooCommerce's own `woocommerce_template_loop_add_to_cart()`, so AJAX add-to-cart, variable products and stock rules are WooCommerce's.
++- No new JavaScript. Scroll reveals and tilt effects are Phase 7.
+diff --git a/docs/AUDIT.md b/docs/AUDIT.md
+index d344d22..fa387fb 100644
+--- a/docs/AUDIT.md
++++ b/docs/AUDIT.md
+@@ -24,3 +24,30 @@ Scope: static review of every file plus PHP lint. Result of lint: all PHP files
+ 
+ ## Not changed on purpose
+ - Version history and naming. The PHP minimum stays 8.0.
++
++
++---
++
++# Phase 3 review (homepage, v1.2.0)
++
++Scope: review of the Phase 1 and 2 code before building on it, then review of the new Phase 3 code. Lint: all 32 PHP files parse without errors.
++
++## Phase 1 and 2 code: checked before building
++- No structural problems found. The module loader, enqueue map, helper naming and design tokens were reused as they are. Nothing from Phase 1 or 2 was removed or rewritten.
++- Two small, backward-compatible extensions were made: `aurex_store_defaults()` now passes through a filter so feature modules can add their own defaults, and `aurex_store_brand_mark()` / `aurex_store_shop_url()` / four icons were added to `template-functions.php`.
++- `front-page.php` changed from the Phase 2 baseline (page content or latest posts) to the homepage. Content written in a static front page is still shown after the sections.
++
++## Issues found during Phase 3 and fixed
++| # | Finding | Fix |
++|---|---|---|
++| 1 | The decorative "A" mark in the promo banners inherited the header's blue (`.aurex-brand__mark`): bright blue on the navy banner and invisible on the blue one. Found in the screenshot review | Separate class `aurex-decor-mark` for decorative uses |
++| 2 | Hero product panel was taller than the screen at 1440px, pushing the product chip below the fold | Panel is square on desktop |
++| 3 | Text links such as "View all products" were 26px tall | Padding added so the hit area is larger without moving the layout |
++| 4 | On a 390px screen the hero "View product" button wrapped to two lines | `white-space: nowrap` on that button |
++
++## Design constraint to know about
++The product panels use `mix-blend-mode: multiply` so JPG product photos with a white background blend into the grey panels. Photos with dark or coloured backgrounds will look muddy. Use white or light-grey backgrounds (documented in the README).
++
++## Reviewed and left as is
++- Best sellers shows fewer than the chosen count when fewer products have sold. This is intentional: it never pads with products that have not sold.
++- Hero and showcase use WooCommerce's `woocommerce_single` image size (600px by default). Default image sizes were not changed.
+diff --git a/docs/KNOWN_LIMITATIONS.md b/docs/KNOWN_LIMITATIONS.md
+index a5fd132..ef6cf22 100644
+--- a/docs/KNOWN_LIMITATIONS.md
++++ b/docs/KNOWN_LIMITATIONS.md
+@@ -10,3 +10,10 @@
+ 8. **Social icons** show as inactive dashed placeholders until URLs are entered in the Customizer.
+ 9. **Search**: when WooCommerce is active the header search looks in products only.
+ 10. **Free hosting**: no guaranteed resources, undisclosed CPU/IO limits, 50,000 daily hits, an inbound JavaScript security challenge that can block external services and distort speed tests. Core Web Vitals are targets, not guarantees.
++
++11. **Product photos are not included.** The homepage needs real JPG photos you provide. Without them WooCommerce's placeholder is used. Photos should have white or light-grey backgrounds (the layout blends them into the panels).
++12. **Best sellers** shows only products that have sold, or products tagged `best-seller`. A new store with neither shows no best-sellers section (the owner sees a hint).
++13. **Hero product** needs a product with an image; otherwise a typographic panel is shown.
++14. **Newsletter is visual only.** Its fields are disabled on purpose, and a visible note says so. Making it work (with a nonce, sanitising and storage or a mail service) is a separate decision.
++15. **No testimonials or reviews** on the homepage by design. Real WooCommerce product reviews will appear on product pages in Phase 5.
++16. **Scroll reveal, 3D tilt and parallax** are not built yet (Phase 7), so the homepage is static apart from simple hover effects.
+diff --git a/docs/PROJECT_STATE.md b/docs/PROJECT_STATE.md
+index efbd831..1abbecc 100644
+--- a/docs/PROJECT_STATE.md
++++ b/docs/PROJECT_STATE.md
+@@ -1,52 +1,59 @@
+ # PROJECT_STATE.md: AUREX Store theme
+ 
+-Last updated: 19 December 2026. Theme version: **1.1.0**. Resume phrase: `CONTINUE AUREX FROM PROJECT_STATE.md`
++Last updated: 20 December 2026. Theme version: **1.2.0**. Branch: `feature/phase-3-homepage` (not merged into `main`). Resume phrase: `CONTINUE AUREX FROM PROJECT_STATE.md`
+ 
+ ## Status
+ | Phase | Status |
+ |---|---|
+-| 1 Architecture and foundation | DONE |
+-| 2 Design system, global CSS, header, footer | DONE |
+-| 3 Homepage and premium sections | NEXT |
+-| 4 Shop and category pages | not started |
++| 1 Architecture and foundation | DONE (v1.1.0) |
++| 2 Design system, global CSS, header, footer | DONE (v1.1.0) |
++| 3 Homepage | DONE, awaiting your review (v1.2.0) |
++| 4 Shop and category pages | NEXT, not started (waits for your Phase 3 approval) |
+ | 5 Single product and interactions | not started |
+ | 6 Cart, checkout, account | not started |
+ | 7 Responsive, 3D animation, accessibility | not started |
+ | 8 SEO, security, performance, compatibility | not started |
+ | 9 Testing, 15-product CSV, final ZIP | not started |
+ 
++## Phase 3 delivered
++- `inc/homepage.php`: Customizer panel "AUREX Homepage" (hero, section switches and counts, trust items, two banners, brand story, newsletter text) and WooCommerce data helpers.
++- `front-page.php` plus `template-parts/homepage/` (hero, trust, categories, product-section, showcase, promos, story, newsletter) and `template-parts/products/product-card.php`.
++- `assets/css/homepage.css` (front page only). No new JavaScript.
++- Small extensions to Phase 2 code: defaults filter, four icons, brand mark helper, shop URL helper, version 1.2.0.
++- Docs updated: README, AUDIT, ARCHITECTURE, TASK_CHECKLIST, TESTING, KNOWN_LIMITATIONS, this file.
++
+ ## Baseline decisions (do not change without a technical reason)
+-- Built on top of the uploaded `aurex-phase1-phase2-theme.zip`. Naming kept: functions `aurex_store_*`, constants `AUREX_STORE_*`, CSS `.aurex-*`, tokens `--aurex-*`, text domain `aurex-store`.
+-- Classic PHP theme, no build step, no Node/Composer/React, vanilla JS, WooCommerce through hooks. No bundle script.
+-- `header.php` opens `<main id="primary" class="aurex-main">`; `footer.php` closes it. Templates add containers only.
+-- Later-phase CSS/JS (`homepage, shop, product, cart, checkout, account, animations`, `cart.js, product-gallery.js, animations.js`) are enqueued by `inc/enqueue.php` only when the file exists and the page needs it. Just add the file.
+-- Checkout: support the WooCommerce Checkout/Cart **blocks** (default in WooCommerce 10.x); style, never replace.
+-- Currency is WooCommerce's setting (PKR for the demo); never hardcode.
+-- WordPress default image sizes untouched until tested; GD only; WebP optional.
+-- No sidebar.php (not needed). Shop filters, if built, use their own widget area.
+-- Fonts self-hosted (Plus Jakarta Sans, Inter, Latin variable WOFF2).
+-
+-## Files delivered
+-See `docs/ARCHITECTURE.md` (master tree with status), `docs/AUDIT.md`, `docs/TASK_CHECKLIST.md`, `docs/TESTING.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/INSTALLATION.md`.
+-
+-## Next exact task (Phase 3, start here)
+-1. Create `inc/homepage.php` (loaded from `functions.php` list) with Customizer fields for homepage sections and promo banners, plus helpers that query real WooCommerce products (best sellers, new arrivals, featured, categories).
+-2. Build `template-parts/homepage/` parts for the 18 sections in order: announcement bar and header (done), hero, featured product, shop by category, best sellers, new arrivals, promo banner, collections, brand story, technology benefits, testimonials, newsletter, trust and service info, footer (done).
+-3. Replace the body of `front-page.php` with those parts (fall back to page content if WooCommerce is off).
+-4. Add `assets/css/homepage.css`. Newsletter form, if made functional, needs a nonce and a sanitized handler.
+-5. Run the same checks as `docs/TESTING.md` plus a 64-combination overflow pass.
+-
+-## Decisions I need from you before Phase 3 or Phase 9
+-1. **Product and hero imagery.** I cannot make realistic product photos and the brief forbids mockups. Please supply real JPG photos (your own, or licensed). Until then the homepage uses WooCommerce's own placeholder and a typographic hero.
+-2. **Testimonials.** Brief wants them, rules forbid fake ones. Default: section is editable and hidden until real quotes are entered. OK?
+-3. **Newsletter.** Visual only, or a working signup stored safely in WordPress?
++- Naming: functions `aurex_store_*`, constants `AUREX_STORE_*`, CSS `.aurex-*`, tokens `--aurex-*`, text domain `aurex-store`.
++- Classic PHP theme, no build step, no Node/Composer/React, vanilla JS, WooCommerce through hooks.
++- `header.php` opens `<main id="primary" class="aurex-main">`, `footer.php` closes it; templates only add containers.
++- Page CSS/JS for later phases is enqueued by `inc/enqueue.php` only if the file exists and the page needs it. Add `shop.css`, `product.css`, `cart.css`, `checkout.css`, `account.css`, `animations.css` and `cart.js`, `product-gallery.js`, `animations.js` and they load automatically.
++- Page-specific CSS keeps its own tablet and desktop media queries inside the file.
++- Checkout: style the WooCommerce Cart/Checkout **blocks**, never replace them.
++- Currency is WooCommerce's setting (PKR); never hardcode.
++- Default WordPress image sizes untouched; GD only; WebP optional; all product and banner images JPG.
++- Homepage product panels use `mix-blend-mode: multiply`, so product photos need white or light backgrounds.
++- No testimonials or fake reviews. Newsletter is visual only (disabled controls plus a visible note).
++- No sidebar.php.
++
++## Next exact task (Phase 4, start here, only after you approve Phase 3)
++1. Add `assets/css/shop.css` and `inc/woocommerce-hooks.php` (loaded from `functions.php`), using hooks first.
++2. Shop and category archives: header block (title, description, result count), toolbar (sorting, optional price filter), responsive product grid reusing `template-parts/products/product-card.php`, pagination, empty state, product search results.
++3. Style WooCommerce notices and breadcrumbs.
++4. Template overrides in `woocommerce/` only if a hook cannot do the job; document the WooCommerce template version in each file header.
++5. Run the same checks as `docs/TESTING.md`, including the 64-combination overflow pass.
++
++## What I need from you
++1. **Review Phase 3** (desktop and phone) and tell me what to change.
++2. **Real JPG product photos** (and ideally one image per category): white or light-grey background, about 1000 x 1000 px, under 500 KB. Needed for the final catalogue and CSV in Phase 9.
++3. Say whether banner 1 and 2 should link to specific categories (default is the shop page).
+ 
+ ## Known issues and unresolved
+-- None open in the theme code. Not tested on PHP 8.4.28 / WordPress 7.0.2 / your host (see docs/TESTING.md, "NOT TESTED").
+-- Sandbox note: my test WooCommerce emitted one early-translation PHP notice only during a WP-CLI activation; page requests logged none.
++- Not tested on PHP 8.4.28, WordPress 7.0.2 or the live host (see docs/TESTING.md).
++- Sandbox test data (products, images, one order) is not part of the theme.
++- I could not push to GitHub from my environment (no credentials). The branch is delivered as a git bundle and a patch (see the final message).
+ 
+ ## Test environment (rebuild if needed)
+-PHP 8.3, MariaDB 10.11, WordPress trunk, WooCommerce 10.6.0, headless Chromium (puppeteer-core with @sparticuz/chromium) for overflow and behaviour checks, jsdom for script tests.
++PHP 8.3, MariaDB 10.11, WordPress trunk, WooCommerce 10.6.0, headless Chromium via puppeteer-core with @sparticuz/chromium, jsdom for script tests, css-tree for CSS parsing.
+ 
+ ## How to resume
+-In a new chat, upload the latest theme ZIP and this file, then send: `CONTINUE AUREX FROM PROJECT_STATE.md`.
++Upload the latest theme ZIP and this file in a new chat, then send: `CONTINUE AUREX FROM PROJECT_STATE.md`.
+diff --git a/docs/TASK_CHECKLIST.md b/docs/TASK_CHECKLIST.md
+index 1013501..c59cb6e 100644
+--- a/docs/TASK_CHECKLIST.md
++++ b/docs/TASK_CHECKLIST.md
+@@ -9,7 +9,8 @@
+ - [x] Templates: index, front-page (baseline), page, single, archive, search, 404, comments
+ - [x] screenshot.png
+ - [x] Tests that could be run in the sandbox (docs/TESTING.md)
+-- [ ] Phase 3: homepage (18 sections), Customizer fields for homepage and banners, brand imagery
++- [x] Phase 3: homepage (hero, trust, categories, best sellers, showcase, promo banners, new arrivals, brand story, visual-only newsletter), Customizer panel, product card, homepage.css, docs, tests
++- [ ] Phase 3 follow-up (needs you): real JPG product photos and category images; optional banner images
+ - [ ] Phase 4: shop, category archives, sorting, pagination, product cards, search results
+ - [ ] Phase 5: single product, gallery, variations, quantity, reviews, related, upsells
+ - [ ] Phase 6: cart, checkout (block), account, notices, coupons, AJAX cart
+diff --git a/docs/TESTING.md b/docs/TESTING.md
+index 71baa83..c32c53d 100644
+--- a/docs/TESTING.md
++++ b/docs/TESTING.md
+@@ -45,3 +45,44 @@ PHP 8.3.6, MariaDB 10.11.14, WordPress development build 7.3-alpha (GitHub trunk
+ 8. **Performance**: run PageSpeed Insights. Expect host effects on server response time; free-host security pages can distort lab tests.
+ 9. **Block checkout and coupons**: only rendering was checked, not completing a purchase.
+ 10. **Small note**: the dropdown chevron button is 32 px on desktop (above the 24 px WCAG 2.2 minimum, below the 44 px used elsewhere); mobile buttons are 44 px.
++
++
++---
++
++# Phase 3 testing report (homepage, v1.2.0)
++
++Same sandbox as above (PHP 8.3.6, MariaDB 10.11, WordPress trunk build, WooCommerce 10.6.0, headless Chromium). Test products and test JPG images were made only for the sandbox (simple drawn shapes) and are **not** part of the theme.
++
++## TESTED
++| Area | Result |
++|---|---|
++| PHP syntax, all 32 PHP files | Pass |
++| CSS parse (5 files) | 0 errors |
++| Homepage with 10 demo products, 5 categories | Renders all sections; one `<h1>`, one `<main>`; 8 product cards; 5 category tiles; no PHP notices from the theme |
++| WooCommerce off | Renders hero, trust items, banners, story, newsletter; no product sections, no cart link, no errors |
++| WooCommerce on with no published products | Product sections hidden, no errors |
++| Section switches in the Customizer values | All sections off leaves only the hero; all on restores everything |
++| Add to cart from a homepage card and from the showcase | Real WooCommerce AJAX request; cart count in the header updated 0 to 1 to 2; "View cart" link appeared |
++| Best sellers logic | After a real completed order the section ordered products by actual sales (3 sold, then 1 sold) |
++| Hostile Customizer input (script and `javascript:` values in headline, banner title, banner link, trust text) | All escaped or dropped; sanitiser functions clamp counts to 4 to 8 and reject invalid image IDs |
++| Horizontal overflow on the homepage | None at 1920, 1440, 1024, 768, 430, 390, 375, 360 |
++| Images | No broken images; every image has an `alt` attribute (product images get alt text from WooCommerce) |
++| Layout shift | CLS 0.0000 on a 390px load |
++| Largest element | The hero image (eager, high fetch priority), as intended |
++| Console and network | No console errors; no HTTP errors on the homepage |
++| Visual review | Desktop (1440) and mobile (390) screenshots reviewed section by section; four visual bugs found and fixed (see AUDIT.md) |
++| Phase 2 regression | 24 of 24 navigation and search checks pass; 64 page and width combinations show no overflow |
++
++## REVIEWED (not executed)
++- Keyboard order: all interactive elements are links or buttons in document order. Section headings follow one `h1`, then `h2` per section, `h3` for cards and banners.
++- Contrast: white text on navy and on the blue banner is above 4.5:1 by design values; not measured with a tool.
++- Disabled newsletter controls are labelled and the note under them explains why.
++
++## NOT TESTED (needs you on aurex.page.gd)
++1. Everything in the earlier "NOT TESTED" list (PHP 8.4.28, WordPress 7.0.2, GD image generation, real devices, screen reader).
++2. **Your real JPG product photos**: the white-background blend, image weight and cropping with your actual images.
++3. **Variable products**: the card shows WooCommerce's "Select options"; I did not create variable products in the sandbox.
++4. **Customizer interface**: I tested the stored values and sanitisers, not clicking through the Customizer panel or the media picker for banner images.
++5. **Out-of-stock products** and **sale badges on your data**: logic is in the template; only sale badges were seen in the sandbox.
++6. **Speed**: LCP in the sandbox (about 0.5 to 0.9 s on a local server) says nothing about InfinityFree. Run PageSpeed Insights on the live site.
++7. **Real order flow** after add to cart (cart, checkout and emails) is Phase 6 work.
+diff --git a/front-page.php b/front-page.php
+index cbc5b85..67071f6 100644
+--- a/front-page.php
++++ b/front-page.php
+@@ -1,26 +1,97 @@
+ <?php
+ /**
+- * Front page template.
++ * Front page: the AUREX homepage.
+  *
+- * Phase 2 baseline: shows the page content when a static front page is set,
+- * or the latest posts otherwise. The premium homepage sections are built in
+- * Phase 3 and will replace this body.
++ * Sections are template parts in template-parts/homepage/. Product data comes
++ * from WooCommerce. Without WooCommerce the product sections are skipped and
++ * the page still shows the hero, trust indicators, banners and brand story.
++ * Content written in a static front page is shown after the sections.
+  *
+  * @package Aurex_Store
+  */
+ 
+ get_header();
++
++$aurex_woo      = aurex_store_is_woocommerce_active();
++$aurex_hero_id  = 0;
++
++if ( $aurex_woo ) {
++	$aurex_hero = aurex_store_get_hero_product();
++	$aurex_hero_id = $aurex_hero instanceof WC_Product ? $aurex_hero->get_id() : 0;
++}
+ ?>
+-<div class="aurex-container aurex-content">
++<div class="aurex-home">
++	<?php get_template_part( 'template-parts/homepage/hero' ); ?>
++
+ 	<?php
++	if ( aurex_store_home_enabled( 'trust' ) ) {
++		get_template_part( 'template-parts/homepage/trust' );
++	}
++
++	if ( $aurex_woo && aurex_store_home_enabled( 'categories' ) ) {
++		get_template_part( 'template-parts/homepage/categories' );
++	}
++
++	if ( $aurex_woo && aurex_store_home_enabled( 'bestsellers' ) ) {
++		$aurex_best = aurex_store_get_best_sellers( absint( aurex_store_mod( 'aurex_home_bestsellers_count' ) ) );
++		if ( $aurex_best ) {
++			get_template_part(
++				'template-parts/homepage/product-section',
++				null,
++				array(
++					'id'        => 'best-sellers',
++					'title'     => __( 'Best sellers', 'aurex-store' ),
++					'products'  => $aurex_best,
++					'link_url'  => aurex_store_shop_url(),
++					'link_text' => __( 'View all products', 'aurex-store' ),
++				)
++			);
++		} else {
++			aurex_store_home_hint( __( 'Best sellers appear after the first sales. Until then, tag products "best-seller" to show them here.', 'aurex-store' ) );
++		}
++	}
++
++	if ( $aurex_woo && aurex_store_home_enabled( 'showcase' ) ) {
++		get_template_part( 'template-parts/homepage/showcase', null, array( 'exclude' => $aurex_hero_id ) );
++	}
++
++	if ( aurex_store_home_enabled( 'promos' ) ) {
++		get_template_part( 'template-parts/homepage/promos' );
++	}
++
++	if ( $aurex_woo && aurex_store_home_enabled( 'new' ) ) {
++		$aurex_new = aurex_store_get_new_products( absint( aurex_store_mod( 'aurex_home_new_count' ) ) );
++		get_template_part(
++			'template-parts/homepage/product-section',
++			null,
++			array(
++				'id'        => 'new-arrivals',
++				'title'     => __( 'New arrivals', 'aurex-store' ),
++				'products'  => $aurex_new,
++				'link_url'  => aurex_store_shop_url(),
++				'link_text' => __( 'Shop all new products', 'aurex-store' ),
++				'grey'      => true,
++			)
++		);
++	}
++
++	if ( aurex_store_home_enabled( 'story' ) ) {
++		get_template_part( 'template-parts/homepage/story' );
++	}
++
++	if ( aurex_store_home_enabled( 'newsletter' ) ) {
++		get_template_part( 'template-parts/homepage/newsletter' );
++	}
++
+ 	if ( is_page() ) {
+ 		while ( have_posts() ) {
+ 			the_post();
+-			get_template_part( 'template-parts/components/page-article' );
++			if ( '' !== trim( get_the_content() ) ) {
++				echo '<section class="aurex-section"><div class="aurex-container aurex-content--narrow"><div class="aurex-entry__content">';
++				the_content();
++				echo '</div></div></section>';
++			}
+ 		}
+-	} else {
+-		echo '<h1 class="screen-reader-text">' . esc_html( get_bloginfo( 'name' ) ) . '</h1>';
+-		aurex_store_posts_loop();
+ 	}
+ 	?>
+ </div>
+diff --git a/functions.php b/functions.php
+index 0a1c913..61e1c88 100644
+--- a/functions.php
++++ b/functions.php
+@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
+ 	exit;
+ }
+ 
+-define( 'AUREX_STORE_VERSION', '1.1.0' );
++define( 'AUREX_STORE_VERSION', '1.2.0' );
+ define( 'AUREX_STORE_DIR', get_template_directory() );
+ define( 'AUREX_STORE_URI', get_template_directory_uri() );
+ 
+@@ -25,6 +25,7 @@ $aurex_store_includes = array(
+ 	'/inc/enqueue.php',
+ 	'/inc/images.php',
+ 	'/inc/customizer.php',
++	'/inc/homepage.php',
+ 	'/inc/woocommerce.php',
+ );
+ 
+diff --git a/inc/homepage.php b/inc/homepage.php
+new file mode 100644
+index 0000000..ad3a69e
+--- /dev/null
++++ b/inc/homepage.php
+@@ -0,0 +1,439 @@
++<?php
++/**
++ * Homepage module: Customizer settings and data helpers.
++ *
++ * Products and categories always come from WooCommerce. Nothing about a
++ * product is hardcoded in a template. Every section can be switched off in
++ * Appearance > Customize > AUREX Homepage.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++/**
++ * Add the homepage defaults to the theme defaults.
++ *
++ * @param array<string, mixed> $defaults Existing defaults.
++ * @return array<string, mixed>
++ */
++function aurex_store_homepage_defaults( $defaults ) {
++	$home = array(
++		'aurex_home_hero_title'         => __( 'Technology That Moves You Forward.', 'aurex-store' ),
++		'aurex_home_hero_text'          => __( 'Explore headphones, smart watches, mobile accessories, speakers and computing essentials.', 'aurex-store' ),
++		'aurex_home_hero_cta_primary'   => __( 'Shop the collection', 'aurex-store' ),
++		'aurex_home_hero_cta_secondary' => __( 'Browse categories', 'aurex-store' ),
++		'aurex_home_hero_product'       => 0,
++
++		'aurex_home_show_trust'         => true,
++		'aurex_home_show_categories'    => true,
++		'aurex_home_show_bestsellers'   => true,
++		'aurex_home_show_showcase'      => true,
++		'aurex_home_show_promos'        => true,
++		'aurex_home_show_new'           => true,
++		'aurex_home_show_story'         => true,
++		'aurex_home_show_newsletter'    => true,
++
++		'aurex_home_bestsellers_count'  => 4,
++		'aurex_home_new_count'          => 4,
++
++		'aurex_home_promo1_title'       => __( 'Sound that keeps up with you', 'aurex-store' ),
++		'aurex_home_promo1_text'        => __( 'Browse headphones and speakers from the AUREX audio range.', 'aurex-store' ),
++		'aurex_home_promo1_button'      => __( 'Shop audio', 'aurex-store' ),
++		'aurex_home_promo1_url'         => '',
++		'aurex_home_promo1_image'       => 0,
++		'aurex_home_promo2_title'       => __( 'Wearables and everyday accessories', 'aurex-store' ),
++		'aurex_home_promo2_text'        => __( 'Find smart watches and mobile accessories that fit your routine.', 'aurex-store' ),
++		'aurex_home_promo2_button'      => __( 'Shop now', 'aurex-store' ),
++		'aurex_home_promo2_url'         => '',
++		'aurex_home_promo2_image'       => 0,
++
++		'aurex_home_trust1_title'       => __( 'Secure checkout', 'aurex-store' ),
++		'aurex_home_trust1_text'        => __( 'Orders are placed through the WooCommerce checkout.', 'aurex-store' ),
++		'aurex_home_trust2_title'       => __( 'Order history', 'aurex-store' ),
++		'aurex_home_trust2_text'        => __( 'Create an account to see your past orders.', 'aurex-store' ),
++		'aurex_home_trust3_title'       => __( 'Help when you need it', 'aurex-store' ),
++		'aurex_home_trust3_text'        => __( 'Read the FAQ or get in touch with the team.', 'aurex-store' ),
++		'aurex_home_trust4_title'       => __( 'Clear policies', 'aurex-store' ),
++		'aurex_home_trust4_text'        => __( 'Shipping, returns and privacy information is on the site.', 'aurex-store' ),
++
++		'aurex_home_story_title'        => __( 'Technology should make the day easier.', 'aurex-store' ),
++		'aurex_home_story_text'         => __( 'AUREX brings audio, wearables, mobile accessories, speakers and computing together in one store, with clear product information and a simple path from browsing to checkout.', 'aurex-store' ),
++
++		'aurex_home_news_title'         => __( 'Stay in the loop', 'aurex-store' ),
++		'aurex_home_news_text'          => __( 'Product news and offers by email.', 'aurex-store' ),
++		'aurex_home_news_note'          => __( 'Demo only: the signup form is not connected, so nothing is sent or stored.', 'aurex-store' ),
++	);
++
++	return array_merge( (array) $defaults, $home );
++}
++add_filter( 'aurex_store_defaults', 'aurex_store_homepage_defaults' );
++
++/* ==========================================================================
++   Customizer
++   ========================================================================== */
++
++/**
++ * Sanitize a whole number between 4 and 8.
++ *
++ * @param mixed $value Input value.
++ */
++function aurex_store_sanitize_product_count( $value ): int {
++	return max( 4, min( 8, absint( $value ) ) );
++}
++
++/**
++ * Sanitize an attachment ID. Returns 0 unless it is an existing image.
++ *
++ * @param mixed $value Input value.
++ */
++function aurex_store_sanitize_image_id( $value ): int {
++	$id = absint( $value );
++
++	return ( $id && wp_attachment_is_image( $id ) ) ? $id : 0;
++}
++
++/**
++ * Register the AUREX Homepage Customizer panel.
++ *
++ * @param WP_Customize_Manager $wp_customize Customizer manager.
++ */
++function aurex_store_homepage_customize_register( $wp_customize ): void {
++	$defaults = aurex_store_defaults();
++
++	$wp_customize->add_panel(
++		'aurex_homepage',
++		array(
++			'title'       => __( 'AUREX Homepage', 'aurex-store' ),
++			'description' => __( 'Products, categories and prices come from WooCommerce. These settings control the wording and which sections appear.', 'aurex-store' ),
++			'priority'    => 35,
++		)
++	);
++
++	// Hero.
++	$wp_customize->add_section( 'aurex_home_hero', array( 'title' => __( 'Hero', 'aurex-store' ), 'panel' => 'aurex_homepage' ) );
++	aurex_store_add_control( $wp_customize, 'aurex_home_hero_title', 'aurex_home_hero', __( 'Headline', 'aurex-store' ), 'text', 'aurex_store_sanitize_text' );
++	aurex_store_add_control( $wp_customize, 'aurex_home_hero_text', 'aurex_home_hero', __( 'Supporting text', 'aurex-store' ), 'textarea', 'aurex_store_sanitize_textarea' );
++	aurex_store_add_control( $wp_customize, 'aurex_home_hero_cta_primary', 'aurex_home_hero', __( 'Primary button text (links to the shop)', 'aurex-store' ), 'text', 'aurex_store_sanitize_text' );
++	aurex_store_add_control( $wp_customize, 'aurex_home_hero_cta_secondary', 'aurex_home_hero', __( 'Secondary button text (links to categories)', 'aurex-store' ), 'text', 'aurex_store_sanitize_text' );
++
++	$wp_customize->add_setting( 'aurex_home_hero_product', array( 'default' => 0, 'sanitize_callback' => 'absint' ) );
++	$wp_customize->add_control(
++		'aurex_home_hero_product',
++		array(
++			'section'     => 'aurex_home_hero',
++			'label'       => __( 'Hero product ID (optional)', 'aurex-store' ),
++			'description' => __( 'Enter a WooCommerce product ID. Leave at 0 to use a featured product, or the newest product with an image.', 'aurex-store' ),
++			'type'        => 'number',
++			'input_attrs' => array( 'min' => 0, 'step' => 1 ),
++		)
++	);
++
++	// Sections on or off, and counts.
++	$wp_customize->add_section( 'aurex_home_sections', array( 'title' => __( 'Sections', 'aurex-store' ), 'panel' => 'aurex_homepage' ) );
++	$toggles = array(
++		'trust'       => __( 'Trust indicators', 'aurex-store' ),
++		'categories'  => __( 'Shop by category', 'aurex-store' ),
++		'bestsellers' => __( 'Best sellers', 'aurex-store' ),
++		'showcase'    => __( 'Featured product showcase', 'aurex-store' ),
++		'promos'      => __( 'Promotional banners', 'aurex-store' ),
++		'new'         => __( 'New arrivals', 'aurex-store' ),
++		'story'       => __( 'Brand story', 'aurex-store' ),
++		'newsletter'  => __( 'Newsletter (visual only)', 'aurex-store' ),
++	);
++	foreach ( $toggles as $key => $label ) {
++		/* translators: %s: section name. */
++		aurex_store_add_control( $wp_customize, 'aurex_home_show_' . $key, 'aurex_home_sections', sprintf( __( 'Show: %s', 'aurex-store' ), $label ), 'checkbox', 'aurex_store_sanitize_checkbox' );
++	}
++
++	foreach ( array( 'bestsellers' => __( 'Best sellers: number of products', 'aurex-store' ), 'new' => __( 'New arrivals: number of products', 'aurex-store' ) ) as $key => $label ) {
++		$wp_customize->add_setting( 'aurex_home_' . $key . '_count', array( 'default' => $defaults[ 'aurex_home_' . $key . '_count' ], 'sanitize_callback' => 'aurex_store_sanitize_product_count' ) );
++		$wp_customize->add_control(
++			'aurex_home_' . $key . '_count',
++			array(
++				'section'     => 'aurex_home_sections',
++				'label'       => $label,
++				'type'        => 'number',
++				'input_attrs' => array( 'min' => 4, 'max' => 8, 'step' => 1 ),
++			)
++		);
++	}
++
++	// Trust indicators.
++	$wp_customize->add_section( 'aurex_home_trust', array( 'title' => __( 'Trust indicators', 'aurex-store' ), 'panel' => 'aurex_homepage', 'description' => __( 'Only state things that are true for your store. Leave a title empty to hide an item.', 'aurex-store' ) ) );
++	for ( $i = 1; $i <= 4; $i++ ) {
++		/* translators: %d: item number. */
++		aurex_store_add_control( $wp_customize, "aurex_home_trust{$i}_title", 'aurex_home_trust', sprintf( __( 'Item %d title', 'aurex-store' ), $i ), 'text', 'aurex_store_sanitize_text' );
++		/* translators: %d: item number. */
++		aurex_store_add_control( $wp_customize, "aurex_home_trust{$i}_text", 'aurex_home_trust', sprintf( __( 'Item %d text', 'aurex-store' ), $i ), 'text', 'aurex_store_sanitize_text' );
++	}
++
++	// Promotional banners.
++	$wp_customize->add_section( 'aurex_home_promos', array( 'title' => __( 'Promotional banners', 'aurex-store' ), 'panel' => 'aurex_homepage', 'description' => __( 'Leave the link empty to link to the shop. Use JPG images under 500 KB.', 'aurex-store' ) ) );
++	for ( $i = 1; $i <= 2; $i++ ) {
++		/* translators: %d: banner number. */
++		aurex_store_add_control( $wp_customize, "aurex_home_promo{$i}_title", 'aurex_home_promos', sprintf( __( 'Banner %d heading', 'aurex-store' ), $i ), 'text', 'aurex_store_sanitize_text' );
++		/* translators: %d: banner number. */
++		aurex_store_add_control( $wp_customize, "aurex_home_promo{$i}_text", 'aurex_home_promos', sprintf( __( 'Banner %d text', 'aurex-store' ), $i ), 'text', 'aurex_store_sanitize_text' );
++		/* translators: %d: banner number. */
++		aurex_store_add_control( $wp_customize, "aurex_home_promo{$i}_button", 'aurex_home_promos', sprintf( __( 'Banner %d button text', 'aurex-store' ), $i ), 'text', 'aurex_store_sanitize_text' );
++		/* translators: %d: banner number. */
++		aurex_store_add_control( $wp_customize, "aurex_home_promo{$i}_url", 'aurex_home_promos', sprintf( __( 'Banner %d link URL', 'aurex-store' ), $i ), 'url', 'aurex_store_sanitize_url' );
++
++		$wp_customize->add_setting( "aurex_home_promo{$i}_image", array( 'default' => 0, 'sanitize_callback' => 'aurex_store_sanitize_image_id' ) );
++		$wp_customize->add_control(
++			new WP_Customize_Media_Control(
++				$wp_customize,
++				"aurex_home_promo{$i}_image",
++				array(
++					'section'   => 'aurex_home_promos',
++					/* translators: %d: banner number. */
++					'label'     => sprintf( __( 'Banner %d image (optional)', 'aurex-store' ), $i ),
++					'mime_type' => 'image',
++				)
++			)
++		);
++	}
++
++	// Brand story.
++	$wp_customize->add_section( 'aurex_home_story', array( 'title' => __( 'Brand story', 'aurex-store' ), 'panel' => 'aurex_homepage' ) );
++	aurex_store_add_control( $wp_customize, 'aurex_home_story_title', 'aurex_home_story', __( 'Heading', 'aurex-store' ), 'text', 'aurex_store_sanitize_text' );
++	aurex_store_add_control( $wp_customize, 'aurex_home_story_text', 'aurex_home_story', __( 'Text', 'aurex-store' ), 'textarea', 'aurex_store_sanitize_textarea' );
++
++	// Newsletter (visual only).
++	$wp_customize->add_section( 'aurex_home_news', array( 'title' => __( 'Newsletter (visual only)', 'aurex-store' ), 'panel' => 'aurex_homepage', 'description' => __( 'This section is a design element only. It does not collect or send anything.', 'aurex-store' ) ) );
++	aurex_store_add_control( $wp_customize, 'aurex_home_news_title', 'aurex_home_news', __( 'Heading', 'aurex-store' ), 'text', 'aurex_store_sanitize_text' );
++	aurex_store_add_control( $wp_customize, 'aurex_home_news_text', 'aurex_home_news', __( 'Text', 'aurex-store' ), 'text', 'aurex_store_sanitize_text' );
++	aurex_store_add_control( $wp_customize, 'aurex_home_news_note', 'aurex_home_news', __( 'Note shown under the form', 'aurex-store' ), 'text', 'aurex_store_sanitize_text', __( 'Keep a note so visitors know the form is not active.', 'aurex-store' ) );
++}
++add_action( 'customize_register', 'aurex_store_homepage_customize_register' );
++
++/* ==========================================================================
++   Data helpers (WooCommerce)
++   ========================================================================== */
++
++/**
++ * Whether a homepage section is switched on.
++ */
++function aurex_store_home_enabled( string $key ): bool {
++	return (bool) aurex_store_mod( 'aurex_home_show_' . $key );
++}
++
++/**
++ * Query visible products through WooCommerce.
++ *
++ * @param array<string, mixed> $args wc_get_products() arguments.
++ * @return WC_Product[]
++ */
++function aurex_store_query_products( array $args = array() ): array {
++	if ( ! function_exists( 'wc_get_products' ) ) {
++		return array();
++	}
++
++	$args = wp_parse_args(
++		$args,
++		array(
++			'status'     => 'publish',
++			'limit'      => 4,
++			'visibility' => 'catalog',
++			'orderby'    => 'date',
++			'order'      => 'DESC',
++		)
++	);
++
++	$products = wc_get_products( $args );
++
++	return array_values(
++		array_filter(
++			is_array( $products ) ? $products : array(),
++			static function ( $product ): bool {
++				return $product instanceof WC_Product;
++			}
++		)
++	);
++}
++
++/**
++ * Keep only products that have an image.
++ *
++ * @param WC_Product[] $products Products.
++ * @return WC_Product[]
++ */
++function aurex_store_with_images( array $products ): array {
++	return array_values(
++		array_filter(
++			$products,
++			static function ( $product ): bool {
++				return (bool) $product->get_image_id();
++			}
++		)
++	);
++}
++
++/**
++ * Newest products.
++ *
++ * @return WC_Product[]
++ */
++function aurex_store_get_new_products( int $limit ): array {
++	return aurex_store_query_products( array( 'limit' => $limit ) );
++}
++
++/**
++ * Products marked as featured in WooCommerce.
++ *
++ * @return WC_Product[]
++ */
++function aurex_store_get_featured_products( int $limit = 4 ): array {
++	return aurex_store_query_products(
++		array(
++			'limit'    => $limit,
++			'featured' => true,
++		)
++	);
++}
++
++/**
++ * Best sellers.
++ *
++ * Uses real sales data first (WooCommerce's total_sales). When the store has
++ * no sales yet, it falls back to products the owner tagged "best-seller". If
++ * neither exists, nothing is returned and the section stays hidden, so the
++ * label "Best sellers" is never shown for products that have not sold.
++ *
++ * @return WC_Product[]
++ */
++function aurex_store_get_best_sellers( int $limit ): array {
++	$query = new WP_Query(
++		array(
++			'post_type'      => 'product',
++			'post_status'    => 'publish',
++			'posts_per_page' => $limit,
++			'fields'         => 'ids',
++			'no_found_rows'  => true,
++			'meta_key'       => 'total_sales', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
++			'orderby'        => 'meta_value_num',
++			'order'          => 'DESC',
++			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
++				array(
++					'key'     => 'total_sales',
++					'value'   => 0,
++					'compare' => '>',
++					'type'    => 'NUMERIC',
++				),
++			),
++			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
++				array(
++					'taxonomy' => 'product_visibility',
++					'field'    => 'name',
++					'terms'    => array( 'exclude-from-catalog' ),
++					'operator' => 'NOT IN',
++				),
++			),
++		)
++	);
++
++	$products = array();
++	foreach ( $query->posts as $product_id ) {
++		$product = wc_get_product( (int) $product_id );
++		if ( $product instanceof WC_Product ) {
++			$products[] = $product;
++		}
++	}
++
++	if ( $products ) {
++		return $products;
++	}
++
++	return aurex_store_query_products(
++		array(
++			'limit' => $limit,
++			'tag'   => array( 'best-seller' ),
++		)
++	);
++}
++
++/**
++ * Product shown in the hero: the chosen ID, else a featured product, else the
++ * newest product that has an image. Returns null when none qualifies.
++ */
++function aurex_store_get_hero_product(): ?WC_Product {
++	if ( ! function_exists( 'wc_get_product' ) ) {
++		return null;
++	}
++
++	$chosen = absint( aurex_store_mod( 'aurex_home_hero_product' ) );
++	if ( $chosen ) {
++		$product = wc_get_product( $chosen );
++		if ( $product instanceof WC_Product && 'publish' === $product->get_status() && $product->is_visible() && $product->get_image_id() ) {
++			return $product;
++		}
++	}
++
++	$candidates = aurex_store_with_images( aurex_store_get_featured_products( 6 ) );
++	if ( ! $candidates ) {
++		$candidates = aurex_store_with_images( aurex_store_get_new_products( 8 ) );
++	}
++
++	return $candidates ? $candidates[0] : null;
++}
++
++/**
++ * Product for the showcase section. Prefers a featured product other than the
++ * hero product, then the newest product with an image.
++ */
++function aurex_store_get_showcase_product( int $exclude_id = 0 ): ?WC_Product {
++	$pools = array(
++		aurex_store_with_images( aurex_store_get_featured_products( 6 ) ),
++		aurex_store_with_images( aurex_store_get_new_products( 8 ) ),
++	);
++
++	foreach ( $pools as $pool ) {
++		foreach ( $pool as $product ) {
++			if ( $product->get_id() !== $exclude_id ) {
++				return $product;
++			}
++		}
++	}
++
++	return null;
++}
++
++/**
++ * Top-level product categories that contain products.
++ *
++ * @return WP_Term[]
++ */
++function aurex_store_get_home_categories( int $limit = 5 ): array {
++	if ( ! taxonomy_exists( 'product_cat' ) ) {
++		return array();
++	}
++
++	$terms = get_terms(
++		array(
++			'taxonomy'   => 'product_cat',
++			'hide_empty' => true,
++			'parent'     => 0,
++			'number'     => $limit,
++			'orderby'    => 'menu_order',
++			'order'      => 'ASC',
++			'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
++		)
++	);
++
++	return is_array( $terms ) ? array_values( array_filter( $terms, static function ( $term ): bool {
++		return $term instanceof WP_Term;
++	} ) ) : array();
++}
++
++/**
++ * Print a short note that only users who can edit the theme will see, so an
++ * empty section is explained to the owner instead of failing silently.
++ */
++function aurex_store_home_hint( string $message ): void {
++	if ( current_user_can( 'edit_theme_options' ) ) {
++		echo '<p class="aurex-home-hint">' . esc_html( $message ) . '</p>';
++	}
++}
+diff --git a/inc/template-functions.php b/inc/template-functions.php
+index ebc53b2..acd3a7a 100644
+--- a/inc/template-functions.php
++++ b/inc/template-functions.php
+@@ -22,7 +22,7 @@ function aurex_store_is_woocommerce_active(): bool {
+  * @return array<string, mixed>
+  */
+ function aurex_store_defaults(): array {
+-	return array(
++	$defaults = array(
+ 		'aurex_announcement_enabled'   => true,
+ 		'aurex_announcement_text'      => __( 'Technology That Moves You Forward.', 'aurex-store' ),
+ 		'aurex_announcement_link_text' => '',
+@@ -40,6 +40,13 @@ function aurex_store_defaults(): array {
+ 		'aurex_social_x'               => '',
+ 		'aurex_social_youtube'         => '',
+ 	);
++
++	/**
++	 * Lets feature modules (for example the homepage) add their own defaults.
++	 *
++	 * @param array<string, mixed> $defaults Default values keyed by setting id.
++	 */
++	return apply_filters( 'aurex_store_defaults', $defaults );
+ }
+ 
+ /**
+@@ -63,6 +70,10 @@ function aurex_store_icon( string $name, int $size = 22 ): string {
+ 		'user'      => '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>',
+ 		'bag'       => '<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ 		'close'     => '<path d="m6 6 12 12M18 6 6 18"/>',
++		'shield'    => '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
++		'box'       => '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
++		'chat'      => '<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/>',
++		'file'      => '<path d="M7 3h7l5 5v13H7V3Z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+ 		'chevron'   => '<path d="m6 9 6 6 6-6"/>',
+ 		'mail'      => '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/>',
+ 		'phone'     => '<path d="M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5L16 13l4 1.5v3a2 2 0 0 1-2 2A14 14 0 0 1 4.5 6a2 2 0 0 1 2-2Z"/>',
+@@ -477,3 +488,29 @@ function aurex_store_body_classes( $classes ) {
+ 	return $classes;
+ }
+ add_filter( 'body_class', 'aurex_store_body_classes' );
++
++/**
++ * Return the AUREX "A" brand mark as an inline decorative SVG.
++ */
++function aurex_store_brand_mark( int $size = 26, float $stroke = 3, string $class = 'aurex-brand__mark' ): string {
++	return sprintf(
++		'<svg class="%3$s" width="%1$d" height="%1$d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="%2$s" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 20 12 4l8.5 16"/><path d="M8 14.5h8"/></svg>',
++		$size,
++		esc_attr( (string) $stroke ),
++		esc_attr( $class )
++	);
++}
++
++/**
++ * URL of the WooCommerce shop page, or the homepage when WooCommerce is off.
++ */
++function aurex_store_shop_url(): string {
++	if ( function_exists( 'wc_get_page_permalink' ) ) {
++		$url = wc_get_page_permalink( 'shop' );
++		if ( $url ) {
++			return $url;
++		}
++	}
++
++	return home_url( '/' );
++}
+diff --git a/style.css b/style.css
+index 00672cf..a30cd6f 100644
+--- a/style.css
++++ b/style.css
+@@ -3,7 +3,7 @@ Theme Name: AUREX Store
+ Theme URI: https://aurex.page.gd/
+ Author: AUREX Engineering
+ Description: Custom-coded, lightweight classic theme for the AUREX premium electronics store. Built for WooCommerce, works without it, and needs no page builder or build tools.
+-Version: 1.1.0
++Version: 1.2.0
+ Requires at least: 6.5
+ Requires PHP: 8.0
+ License: GNU General Public License v2 or later
+diff --git a/template-parts/homepage/categories.php b/template-parts/homepage/categories.php
+new file mode 100644
+index 0000000..3b6be90
+--- /dev/null
++++ b/template-parts/homepage/categories.php
+@@ -0,0 +1,59 @@
++<?php
++/**
++ * Shop by category. Categories, links, counts and images come from WooCommerce.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_terms = aurex_store_get_home_categories( 5 );
++
++if ( ! $aurex_terms ) {
++	aurex_store_home_hint( __( 'Add product categories with products to show them here.', 'aurex-store' ) );
++	return;
++}
++
++$aurex_bento = 5 === count( $aurex_terms );
++?>
++<section class="aurex-section aurex-categories-section" id="aurex-categories" aria-labelledby="aurex-categories-title">
++	<div class="aurex-container">
++		<div class="aurex-section-head">
++			<h2 id="aurex-categories-title"><?php esc_html_e( 'Shop by category', 'aurex-store' ); ?></h2>
++			<a class="aurex-text-link" href="<?php echo esc_url( aurex_store_shop_url() ); ?>"><?php esc_html_e( 'View all products', 'aurex-store' ); ?></a>
++		</div>
++		<ul class="aurex-categories<?php echo $aurex_bento ? ' aurex-categories--bento' : ''; ?>">
++			<?php foreach ( $aurex_terms as $aurex_index => $aurex_term ) : ?>
++				<?php
++				$aurex_link  = get_term_link( $aurex_term );
++				$aurex_thumb = (int) get_term_meta( $aurex_term->term_id, 'thumbnail_id', true );
++				$aurex_size  = ( $aurex_bento && 0 === $aurex_index ) ? 'woocommerce_single' : 'woocommerce_thumbnail';
++				if ( is_wp_error( $aurex_link ) ) {
++					continue;
++				}
++				?>
++				<li class="aurex-categories__item">
++					<a class="aurex-category" href="<?php echo esc_url( $aurex_link ); ?>">
++						<?php if ( $aurex_thumb && wp_attachment_is_image( $aurex_thumb ) ) : ?>
++							<?php echo wp_get_attachment_image( $aurex_thumb, $aurex_size, false, array( 'class' => 'aurex-category__image', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by WordPress. ?>
++						<?php endif; ?>
++						<span class="aurex-category__name"><?php echo esc_html( $aurex_term->name ); ?></span>
++						<span class="aurex-category__count">
++							<?php
++							echo esc_html(
++								sprintf(
++									/* translators: %s: number of products. */
++									_n( '%s product', '%s products', (int) $aurex_term->count, 'aurex-store' ),
++									number_format_i18n( (int) $aurex_term->count )
++								)
++							);
++							?>
++						</span>
++					</a>
++				</li>
++			<?php endforeach; ?>
++		</ul>
++	</div>
++</section>
+diff --git a/template-parts/homepage/hero.php b/template-parts/homepage/hero.php
+new file mode 100644
+index 0000000..93adfd6
+--- /dev/null
++++ b/template-parts/homepage/hero.php
+@@ -0,0 +1,66 @@
++<?php
++/**
++ * Homepage hero: headline, buttons and a product from WooCommerce.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_product = aurex_store_is_woocommerce_active() ? aurex_store_get_hero_product() : null;
++$aurex_title   = (string) aurex_store_mod( 'aurex_home_hero_title' );
++$aurex_text    = (string) aurex_store_mod( 'aurex_home_hero_text' );
++$aurex_primary = (string) aurex_store_mod( 'aurex_home_hero_cta_primary' );
++$aurex_second  = (string) aurex_store_mod( 'aurex_home_hero_cta_secondary' );
++$aurex_has_cat = aurex_store_is_woocommerce_active() && aurex_store_home_enabled( 'categories' ) && aurex_store_get_home_categories( 1 );
++?>
++<section class="aurex-hero" aria-labelledby="aurex-hero-title">
++	<div class="aurex-container aurex-hero__inner">
++		<div class="aurex-hero__content">
++			<h1 id="aurex-hero-title" class="aurex-display aurex-hero__title"><?php echo esc_html( $aurex_title ); ?></h1>
++			<?php if ( '' !== $aurex_text ) : ?>
++				<p class="aurex-lead aurex-hero__text"><?php echo esc_html( $aurex_text ); ?></p>
++			<?php endif; ?>
++			<div class="aurex-hero__actions">
++				<?php if ( aurex_store_is_woocommerce_active() && '' !== $aurex_primary ) : ?>
++					<a class="aurex-button aurex-button--large" href="<?php echo esc_url( aurex_store_shop_url() ); ?>"><?php echo esc_html( $aurex_primary ); ?></a>
++				<?php endif; ?>
++				<?php if ( $aurex_has_cat && '' !== $aurex_second ) : ?>
++					<a class="aurex-button aurex-button--outline aurex-button--large" href="#aurex-categories"><?php echo esc_html( $aurex_second ); ?></a>
++				<?php endif; ?>
++			</div>
++		</div>
++
++		<?php if ( $aurex_product instanceof WC_Product ) : ?>
++			<div class="aurex-hero__stage">
++				<a class="aurex-hero__media" href="<?php echo esc_url( $aurex_product->get_permalink() ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: product name. */ __( 'View %s', 'aurex-store' ), $aurex_product->get_name() ) ); ?>">
++					<?php
++					echo $aurex_product->get_image( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by WooCommerce.
++						'woocommerce_single',
++						array(
++							'class'         => 'aurex-hero__image',
++							'loading'       => 'eager',
++							'fetchpriority' => 'high',
++							'sizes'         => '(min-width: 1024px) 540px, 92vw',
++						)
++					);
++					?>
++				</a>
++				<div class="aurex-hero__chip aurex-glass">
++					<div>
++						<p class="aurex-hero__chip-name"><?php echo esc_html( $aurex_product->get_name() ); ?></p>
++						<p class="aurex-hero__chip-price"><?php echo wp_kses_post( $aurex_product->get_price_html() ); ?></p>
++					</div>
++					<a class="aurex-button aurex-button--dark aurex-button--small" href="<?php echo esc_url( $aurex_product->get_permalink() ); ?>"><?php esc_html_e( 'View product', 'aurex-store' ); ?></a>
++				</div>
++			</div>
++		<?php else : ?>
++			<div class="aurex-hero__stage aurex-hero__stage--mark" aria-hidden="true">
++				<?php echo aurex_store_brand_mark( 220, 1.2, 'aurex-decor-mark' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static, trusted SVG. ?>
++			</div>
++			<?php aurex_store_home_hint( __( 'Add a product with a JPG image in WooCommerce (or mark one as featured) to show it here.', 'aurex-store' ) ); ?>
++		<?php endif; ?>
++	</div>
++</section>
+diff --git a/template-parts/homepage/newsletter.php b/template-parts/homepage/newsletter.php
+new file mode 100644
+index 0000000..e93f14a
+--- /dev/null
++++ b/template-parts/homepage/newsletter.php
+@@ -0,0 +1,42 @@
++<?php
++/**
++ * Newsletter section. Visual only: the controls are disabled and nothing is
++ * collected, sent or stored. The note under the form says so.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_title = (string) aurex_store_mod( 'aurex_home_news_title' );
++$aurex_text  = (string) aurex_store_mod( 'aurex_home_news_text' );
++$aurex_note  = (string) aurex_store_mod( 'aurex_home_news_note' );
++
++if ( '' === $aurex_title ) {
++	return;
++}
++?>
++<section class="aurex-section aurex-newsletter-section" aria-labelledby="aurex-newsletter-title">
++	<div class="aurex-container">
++		<div class="aurex-newsletter">
++			<div class="aurex-newsletter__text">
++				<h2 id="aurex-newsletter-title"><?php echo esc_html( $aurex_title ); ?></h2>
++				<?php if ( '' !== $aurex_text ) : ?>
++					<p><?php echo esc_html( $aurex_text ); ?></p>
++				<?php endif; ?>
++			</div>
++			<div class="aurex-newsletter__form-wrap">
++				<div class="aurex-newsletter__form" role="group" aria-label="<?php esc_attr_e( 'Newsletter signup (not active)', 'aurex-store' ); ?>">
++					<label class="screen-reader-text" for="aurex-newsletter-email"><?php esc_html_e( 'Email address', 'aurex-store' ); ?></label>
++					<input type="email" id="aurex-newsletter-email" placeholder="<?php esc_attr_e( 'Your email address', 'aurex-store' ); ?>" disabled>
++					<button type="button" class="aurex-button" disabled><?php esc_html_e( 'Subscribe', 'aurex-store' ); ?></button>
++				</div>
++				<?php if ( '' !== $aurex_note ) : ?>
++					<p class="aurex-newsletter__note"><?php echo esc_html( $aurex_note ); ?></p>
++				<?php endif; ?>
++			</div>
++		</div>
++	</div>
++</section>
+diff --git a/template-parts/homepage/product-section.php b/template-parts/homepage/product-section.php
+new file mode 100644
+index 0000000..470e15a
+--- /dev/null
++++ b/template-parts/homepage/product-section.php
+@@ -0,0 +1,40 @@
++<?php
++/**
++ * Reusable product grid section.
++ *
++ * Args: id (string), title (string), products (WC_Product[]), link_url, link_text, grey (bool).
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_products = isset( $args['products'] ) && is_array( $args['products'] ) ? $args['products'] : array();
++$aurex_id       = isset( $args['id'] ) ? sanitize_html_class( (string) $args['id'] ) : 'products';
++$aurex_title    = isset( $args['title'] ) ? (string) $args['title'] : '';
++$aurex_link     = isset( $args['link_url'] ) ? (string) $args['link_url'] : '';
++$aurex_link_txt = isset( $args['link_text'] ) ? (string) $args['link_text'] : '';
++
++if ( ! $aurex_products ) {
++	return;
++}
++?>
++<section class="aurex-section<?php echo ! empty( $args['grey'] ) ? ' aurex-section--grey' : ''; ?>" id="aurex-<?php echo esc_attr( $aurex_id ); ?>" aria-labelledby="aurex-<?php echo esc_attr( $aurex_id ); ?>-title">
++	<div class="aurex-container">
++		<div class="aurex-section-head">
++			<h2 id="aurex-<?php echo esc_attr( $aurex_id ); ?>-title"><?php echo esc_html( $aurex_title ); ?></h2>
++			<?php if ( '' !== $aurex_link && '' !== $aurex_link_txt ) : ?>
++				<a class="aurex-text-link" href="<?php echo esc_url( $aurex_link ); ?>"><?php echo esc_html( $aurex_link_txt ); ?></a>
++			<?php endif; ?>
++		</div>
++		<div class="aurex-product-grid">
++			<?php
++			foreach ( $aurex_products as $aurex_product ) {
++				get_template_part( 'template-parts/products/product-card', null, array( 'product' => $aurex_product ) );
++			}
++			?>
++		</div>
++	</div>
++</section>
+diff --git a/template-parts/homepage/promos.php b/template-parts/homepage/promos.php
+new file mode 100644
+index 0000000..b4bc3c9
+--- /dev/null
++++ b/template-parts/homepage/promos.php
+@@ -0,0 +1,60 @@
++<?php
++/**
++ * Two promotional banners. Text, link and optional image are set in the Customizer.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_banners = array();
++
++for ( $aurex_i = 1; $aurex_i <= 2; $aurex_i++ ) {
++	$aurex_banner_title = (string) aurex_store_mod( "aurex_home_promo{$aurex_i}_title" );
++	if ( '' === $aurex_banner_title ) {
++		continue;
++	}
++
++	$aurex_url = (string) aurex_store_mod( "aurex_home_promo{$aurex_i}_url" );
++
++	$aurex_banners[] = array(
++		'title'  => $aurex_banner_title,
++		'text'   => (string) aurex_store_mod( "aurex_home_promo{$aurex_i}_text" ),
++		'button' => (string) aurex_store_mod( "aurex_home_promo{$aurex_i}_button" ),
++		'url'    => '' !== $aurex_url ? $aurex_url : aurex_store_shop_url(),
++		'image'  => absint( aurex_store_mod( "aurex_home_promo{$aurex_i}_image" ) ),
++		'class'  => 1 === $aurex_i ? 'aurex-promo--navy' : 'aurex-promo--blue',
++	);
++}
++
++if ( ! $aurex_banners ) {
++	return;
++}
++?>
++<section class="aurex-section aurex-promos" aria-labelledby="aurex-promos-title">
++	<div class="aurex-container">
++		<h2 id="aurex-promos-title" class="screen-reader-text"><?php esc_html_e( 'Featured offers', 'aurex-store' ); ?></h2>
++		<div class="aurex-promos__grid">
++			<?php foreach ( $aurex_banners as $aurex_banner ) : ?>
++				<div class="aurex-promo <?php echo esc_attr( $aurex_banner['class'] ); ?>">
++					<?php if ( $aurex_banner['image'] && wp_attachment_is_image( $aurex_banner['image'] ) ) : ?>
++						<?php echo wp_get_attachment_image( $aurex_banner['image'], 'large', false, array( 'class' => 'aurex-promo__image', 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by WordPress. ?>
++					<?php else : ?>
++						<span class="aurex-promo__mark" aria-hidden="true"><?php echo aurex_store_brand_mark( 180, 1, 'aurex-decor-mark' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static, trusted SVG. ?></span>
++					<?php endif; ?>
++					<div class="aurex-promo__content">
++						<h3><?php echo esc_html( $aurex_banner['title'] ); ?></h3>
++						<?php if ( '' !== $aurex_banner['text'] ) : ?>
++							<p><?php echo esc_html( $aurex_banner['text'] ); ?></p>
++						<?php endif; ?>
++						<?php if ( '' !== $aurex_banner['button'] ) : ?>
++							<a class="aurex-button aurex-button--light" href="<?php echo esc_url( $aurex_banner['url'] ); ?>"><?php echo esc_html( $aurex_banner['button'] ); ?></a>
++						<?php endif; ?>
++					</div>
++				</div>
++			<?php endforeach; ?>
++		</div>
++	</div>
++</section>
+diff --git a/template-parts/homepage/showcase.php b/template-parts/homepage/showcase.php
+new file mode 100644
+index 0000000..be1ca2a
+--- /dev/null
++++ b/template-parts/homepage/showcase.php
+@@ -0,0 +1,46 @@
++<?php
++/**
++ * Featured product showcase: one product, larger, with its short description.
++ * Pass $args['exclude'] (product ID) to avoid repeating the hero product.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_product = aurex_store_get_showcase_product( isset( $args['exclude'] ) ? absint( $args['exclude'] ) : 0 );
++
++if ( ! $aurex_product instanceof WC_Product ) {
++	return;
++}
++
++$aurex_short = apply_filters( 'woocommerce_short_description', $aurex_product->get_short_description() );
++?>
++<section class="aurex-section aurex-section--dark aurex-showcase" aria-labelledby="aurex-showcase-title">
++	<div class="aurex-container aurex-showcase__inner">
++		<a class="aurex-showcase__stage" href="<?php echo esc_url( $aurex_product->get_permalink() ); ?>" tabindex="-1" aria-hidden="true">
++			<?php echo $aurex_product->get_image( 'woocommerce_single', array( 'class' => 'aurex-showcase__image', 'sizes' => '(min-width: 1024px) 560px, 92vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by WooCommerce. ?>
++		</a>
++		<div class="aurex-showcase__content">
++			<p class="aurex-showcase__label"><?php esc_html_e( 'Featured product', 'aurex-store' ); ?></p>
++			<h2 id="aurex-showcase-title"><a href="<?php echo esc_url( $aurex_product->get_permalink() ); ?>"><?php echo esc_html( $aurex_product->get_name() ); ?></a></h2>
++			<?php if ( '' !== trim( wp_strip_all_tags( (string) $aurex_short ) ) ) : ?>
++				<div class="aurex-showcase__text"><?php echo wp_kses_post( $aurex_short ); ?></div>
++			<?php endif; ?>
++			<p class="aurex-showcase__price"><?php echo wp_kses_post( $aurex_product->get_price_html() ); ?></p>
++			<div class="aurex-showcase__actions">
++				<div class="aurex-showcase__cart">
++					<?php
++					if ( function_exists( 'woocommerce_template_loop_add_to_cart' ) ) {
++						$GLOBALS['product'] = $aurex_product;
++						woocommerce_template_loop_add_to_cart();
++					}
++					?>
++				</div>
++				<a class="aurex-button aurex-button--outline-light" href="<?php echo esc_url( $aurex_product->get_permalink() ); ?>"><?php esc_html_e( 'View details', 'aurex-store' ); ?></a>
++			</div>
++		</div>
++	</div>
++</section>
+diff --git a/template-parts/homepage/story.php b/template-parts/homepage/story.php
+new file mode 100644
+index 0000000..85a7e7f
+--- /dev/null
++++ b/template-parts/homepage/story.php
+@@ -0,0 +1,33 @@
++<?php
++/**
++ * Brand story. Heading and text are editable in the Customizer.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_title = (string) aurex_store_mod( 'aurex_home_story_title' );
++$aurex_text  = (string) aurex_store_mod( 'aurex_home_story_text' );
++
++if ( '' === $aurex_title && '' === $aurex_text ) {
++	return;
++}
++
++$aurex_about = aurex_store_find_page_url( array( 'about-us', 'about' ) );
++?>
++<section class="aurex-section aurex-story" aria-labelledby="aurex-story-title">
++	<div class="aurex-container aurex-story__inner">
++		<h2 id="aurex-story-title" class="aurex-story__title"><?php echo esc_html( $aurex_title ); ?></h2>
++		<div class="aurex-story__body">
++			<?php if ( '' !== $aurex_text ) : ?>
++				<p class="aurex-lead"><?php echo esc_html( $aurex_text ); ?></p>
++			<?php endif; ?>
++			<?php if ( '' !== $aurex_about ) : ?>
++				<a class="aurex-text-link" href="<?php echo esc_url( $aurex_about ); ?>"><?php esc_html_e( 'About AUREX', 'aurex-store' ); ?></a>
++			<?php endif; ?>
++		</div>
++	</div>
++</section>
+diff --git a/template-parts/homepage/trust.php b/template-parts/homepage/trust.php
+new file mode 100644
+index 0000000..2d2968b
+--- /dev/null
++++ b/template-parts/homepage/trust.php
+@@ -0,0 +1,46 @@
++<?php
++/**
++ * Trust indicators. Text is editable and defaults to plain facts about the site.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_icons = array( 1 => 'shield', 2 => 'box', 3 => 'chat', 4 => 'file' );
++$aurex_items = array();
++
++foreach ( $aurex_icons as $aurex_i => $aurex_icon ) {
++	$aurex_item_title = (string) aurex_store_mod( "aurex_home_trust{$aurex_i}_title" );
++	if ( '' !== $aurex_item_title ) {
++		$aurex_items[] = array(
++			'icon'  => $aurex_icon,
++			'title' => $aurex_item_title,
++			'text'  => (string) aurex_store_mod( "aurex_home_trust{$aurex_i}_text" ),
++		);
++	}
++}
++
++if ( ! $aurex_items ) {
++	return;
++}
++?>
++<section class="aurex-trust" aria-label="<?php esc_attr_e( 'Why shop with AUREX', 'aurex-store' ); ?>">
++	<div class="aurex-container">
++		<ul class="aurex-trust__list">
++			<?php foreach ( $aurex_items as $aurex_item ) : ?>
++				<li class="aurex-trust__item">
++					<span class="aurex-trust__icon"><?php echo aurex_store_icon( $aurex_item['icon'], 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static, trusted SVG. ?></span>
++					<div>
++						<h2 class="aurex-trust__title"><?php echo esc_html( $aurex_item['title'] ); ?></h2>
++						<?php if ( '' !== $aurex_item['text'] ) : ?>
++							<p><?php echo esc_html( $aurex_item['text'] ); ?></p>
++						<?php endif; ?>
++					</div>
++				</li>
++			<?php endforeach; ?>
++		</ul>
++	</div>
++</section>
+diff --git a/template-parts/products/product-card.php b/template-parts/products/product-card.php
+new file mode 100644
+index 0000000..59540d4
+--- /dev/null
++++ b/template-parts/products/product-card.php
+@@ -0,0 +1,64 @@
++<?php
++/**
++ * Product card. Pass the WC_Product as $args['product'].
++ *
++ * Price, sale state and the add-to-cart button come from WooCommerce, so
++ * variable products correctly show "Select options" and out-of-stock
++ * products are not purchasable.
++ *
++ * @package Aurex_Store
++ */
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$aurex_product = isset( $args['product'] ) ? $args['product'] : null;
++
++if ( ! $aurex_product instanceof WC_Product ) {
++	return;
++}
++
++$aurex_link  = $aurex_product->get_permalink();
++$aurex_cats  = wc_get_product_category_list( $aurex_product->get_id(), ', ', '', '' );
++$aurex_cat   = '';
++$aurex_terms = get_the_terms( $aurex_product->get_id(), 'product_cat' );
++if ( is_array( $aurex_terms ) && ! empty( $aurex_terms ) && ! is_wp_error( $aurex_terms ) ) {
++	foreach ( $aurex_terms as $aurex_term ) {
++		if ( (int) $aurex_term->term_id !== (int) get_option( 'default_product_cat' ) ) {
++			$aurex_cat = $aurex_term->name;
++			break;
++		}
++	}
++}
++unset( $aurex_cats );
++?>
++<article class="aurex-product-card">
++	<a class="aurex-product-card__media" href="<?php echo esc_url( $aurex_link ); ?>" tabindex="-1" aria-hidden="true">
++		<?php echo $aurex_product->get_image( 'woocommerce_thumbnail', array( 'class' => 'aurex-product-card__image' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by WooCommerce. ?>
++		<?php if ( $aurex_product->is_on_sale() || ! $aurex_product->is_in_stock() ) : ?>
++			<span class="aurex-product-card__badges">
++				<?php if ( ! $aurex_product->is_in_stock() ) : ?>
++					<span class="aurex-badge"><?php esc_html_e( 'Sold out', 'aurex-store' ); ?></span>
++				<?php elseif ( $aurex_product->is_on_sale() ) : ?>
++					<span class="aurex-badge aurex-badge--blue"><?php esc_html_e( 'Sale', 'aurex-store' ); ?></span>
++				<?php endif; ?>
++			</span>
++		<?php endif; ?>
++	</a>
++	<div class="aurex-product-card__body">
++		<?php if ( '' !== $aurex_cat ) : ?>
++			<p class="aurex-product-card__category"><?php echo esc_html( $aurex_cat ); ?></p>
++		<?php endif; ?>
++		<h3 class="aurex-product-card__title"><a href="<?php echo esc_url( $aurex_link ); ?>"><?php echo esc_html( $aurex_product->get_name() ); ?></a></h3>
++		<div class="aurex-product-card__price"><?php echo wp_kses_post( $aurex_product->get_price_html() ); ?></div>
++		<div class="aurex-product-card__action">
++			<?php
++			if ( function_exists( 'woocommerce_template_loop_add_to_cart' ) ) {
++				$GLOBALS['product'] = $aurex_product; // WooCommerce's loop button reads the global product.
++				woocommerce_template_loop_add_to_cart();
++			}
++			?>
++		</div>
++	</div>
++</article>
+-- 
+2.43.0
+
