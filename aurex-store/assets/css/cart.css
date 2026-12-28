@@ -1,0 +1,13 @@
+/* Cart (WooCommerce Cart block, styled not replaced). */
+.aurex-content .wc-block-cart, .aurex-content .woocommerce-cart-form { margin-top: var(--aurex-space-4); }
+.wc-block-cart .wc-block-cart-items__row img, .wc-block-cart__main img { border-radius: 8px; background: var(--aurex-surface-2); object-fit: contain; }
+.wc-block-components-product-name { color: var(--aurex-text-hi); font-weight: 600; text-decoration: none; }
+.wc-block-components-button:not(.is-link) { min-height: 50px; border-radius: var(--aurex-radius-pill); background: var(--aurex-blue); color: var(--aurex-white); font-weight: 650; transition: background-color var(--aurex-fast) ease; }
+.wc-block-components-button:not(.is-link):hover:not(:disabled) { background: var(--aurex-blue-dark); color: var(--aurex-white); }
+.wc-block-components-totals-item__value, .wc-block-components-product-price { color: var(--aurex-text-hi); font-weight: 650; }
+.wc-block-components-quantity-selector { border-radius: var(--aurex-radius-pill); overflow: hidden; }
+.wc-block-cart__sidebar, .wc-block-checkout__sidebar { padding: 1.25rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius); background: var(--aurex-surface-2); }
+.wc-block-cart-item__remove-link { color: var(--aurex-danger); }
+.wc-block-components-totals-coupon__button { border-radius: var(--aurex-radius-pill); }
+.shop_table { width: 100%; border-collapse: collapse; }
+.shop_table :is(th, td) { padding: 0.8rem 0.6rem; border-bottom: 1px solid var(--aurex-border); text-align: left; }

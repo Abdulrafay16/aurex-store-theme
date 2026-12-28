@@ -1,0 +1,119 @@
+/* My Account, login, registration, password reset, orders and order tracking.
+ * WooCommerce's own layout CSS uses floats, percentage widths and ::before/::after
+ * clearfixes. In a grid or flex container those pseudo-elements become items, so
+ * they are switched off here before any grid is applied. */
+
+body.woocommerce-account .woocommerce::before,
+body.woocommerce-account .woocommerce::after,
+body.woocommerce-account .woocommerce .col2-set::before,
+body.woocommerce-account .woocommerce .col2-set::after { content: none; display: none; }
+body.woocommerce-account .woocommerce .col2-set .col-1,
+body.woocommerce-account .woocommerce .col2-set .col-2,
+body.woocommerce-account .woocommerce .woocommerce-MyAccount-navigation,
+body.woocommerce-account .woocommerce .woocommerce-MyAccount-content { float: none; width: auto; max-width: none; min-width: 0; margin: 0; }
+
+/* Container. */
+body.woocommerce-account .aurex-entry { width: 100%; max-width: 1120px; margin-inline: auto; }
+body.woocommerce-account:not(.logged-in) .aurex-entry { max-width: 980px; }
+body.woocommerce-account:not(.logged-in) .aurex-entry__header { text-align: center; }
+
+/* Login and registration. */
+.aurex-auth-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1rem; }
+.aurex-auth-switch a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.4rem 0.75rem; border: 1px solid var(--aurex-border-strong); border-radius: var(--aurex-radius-pill); background: var(--aurex-surface); color: var(--aurex-text-hi); font-size: var(--aurex-fs-sm); font-weight: 650; text-align: center; text-decoration: none; }
+.aurex-anchor { display: block; scroll-margin-top: 190px; }
+body.woocommerce-account .woocommerce #customer_login { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--aurex-space-5); align-items: stretch; }
+body.woocommerce-account .woocommerce #customer_login > div { display: flex; flex-direction: column; min-width: 0; padding: 1.25rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius); background: var(--aurex-surface); }
+body.woocommerce-account .woocommerce #customer_login h2 { margin: 0 0 1.25rem; font-size: var(--aurex-fs-xl); }
+body.woocommerce-account .woocommerce #customer_login form { flex: 1; margin: 0; padding: 0; border: 0; }
+body.woocommerce-account .woocommerce form.lost_reset_password,
+body.woocommerce-account:not(.logged-in) .woocommerce > form.login { width: 100%; max-width: 480px; margin: 0 auto; padding: 1.5rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius); background: var(--aurex-surface); }
+
+/* Fields. */
+.woocommerce form .form-row { float: none; width: 100%; margin: 0 0 1rem; padding: 0; }
+.woocommerce form .form-row label { display: block; margin-bottom: 0.35rem; color: var(--aurex-text-hi); font-size: var(--aurex-fs-sm); font-weight: 600; line-height: 1.4; }
+.woocommerce form .form-row :is(input.input-text, select, textarea) { width: 100%; max-width: 100%; min-height: 48px; padding: 0.6rem 0.85rem; border: 1px solid var(--aurex-border-strong); border-radius: var(--aurex-radius-sm); background: var(--aurex-surface); font: inherit; font-size: 1rem; }
+.woocommerce form .form-row :is(input, select, textarea):focus { border-color: var(--aurex-blue); outline: 2px solid var(--aurex-blue); outline-offset: 1px; }
+.woocommerce form .form-row .required { color: var(--aurex-danger); }
+.woocommerce .password-input { display: block; position: relative; width: 100%; }
+.woocommerce form .form-row .password-input input { padding-right: 3.25rem; }
+.woocommerce form .password-input .show-password-input { position: absolute; top: 50%; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; transform: translateY(-50%); cursor: pointer; }
+.woocommerce form .password-input .show-password-input::after { top: auto; }
+.woocommerce form .woocommerce-form__label-for-checkbox { display: flex !important; align-items: center; gap: 0.5rem; min-height: 44px; margin: 0 0 0.5rem; font-weight: 400 !important; }
+.woocommerce-form__label-for-checkbox input { flex: none; margin: 0; }
+.woocommerce-password-strength, .woocommerce-password-hint { display: block; margin-top: 0.4rem; font-size: 0.8125rem; line-height: 1.45; }
+.woocommerce-password-strength.short, .woocommerce-password-strength.bad { color: var(--aurex-danger); }
+.woocommerce-password-strength.good, .woocommerce-password-strength.strong { color: var(--aurex-success); }
+.woocommerce-privacy-policy-text, .woocommerce form.register p:not([class]) { color: var(--aurex-muted); font-size: 0.8125rem; }
+.lost_password { margin: 0.5rem 0 0; font-size: var(--aurex-fs-sm); }
+.lost_password a { display: inline-block; padding-block: 0.6rem; }
+
+/* Primary buttons. */
+body.woocommerce-account .woocommerce form .button,
+body .woocommerce form.track_order button.button { width: 100%; min-height: 48px; border-color: var(--aurex-blue); border-radius: var(--aurex-radius-pill); background: var(--aurex-blue); color: var(--aurex-white); }
+body.woocommerce-account .woocommerce form .button:hover,
+body .woocommerce form.track_order button.button:hover { border-color: var(--aurex-blue-dark); background: var(--aurex-blue-dark); color: var(--aurex-white); }
+body.woocommerce-account .woocommerce form .button:disabled,
+body.woocommerce-account .woocommerce form .button.disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Notices wrap instead of overlapping their buttons. */
+body.woocommerce-account .woocommerce :is(.woocommerce-message, .woocommerce-info, .woocommerce-error) { overflow-wrap: anywhere; }
+body.woocommerce-account .woocommerce :is(.woocommerce-message, .woocommerce-info) { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 0.6rem; padding: 0.9rem 1.1rem; }
+body.woocommerce-account .woocommerce :is(.woocommerce-message, .woocommerce-info)::before { content: none; }
+body.woocommerce-account .woocommerce .woocommerce-error { padding: 0.9rem 1.1rem; }
+body.woocommerce-account .woocommerce .woocommerce-error::before { content: none; }
+body.woocommerce-account .woocommerce :is(.woocommerce-message, .woocommerce-info) .button { float: none; width: auto; margin: 0; }
+
+/* Logged-in navigation: wrapped grid on small screens, so no item is hidden. */
+body.woocommerce-account.logged-in .woocommerce { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--aurex-space-5); align-items: start; }
+body.woocommerce-account.logged-in .woocommerce > :not(nav):not(.woocommerce-MyAccount-content) { grid-column: 1 / -1; }
+.woocommerce-MyAccount-navigation ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.woocommerce-MyAccount-navigation a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 0.9rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius-pill); background: var(--aurex-surface); color: var(--aurex-text-hi); font-size: var(--aurex-fs-sm); font-weight: 600; text-align: center; text-decoration: none; }
+.woocommerce-MyAccount-navigation .is-active a, .woocommerce-MyAccount-navigation a:hover { border-color: var(--aurex-blue); background: var(--aurex-blue); color: var(--aurex-white); }
+.woocommerce-MyAccount-content { overflow-wrap: break-word; }
+
+/* Dashboard cards. */
+.woocommerce-account .aurex-dash { grid-template-columns: minmax(0, 1fr); }
+.woocommerce-account .aurex-dash a { display: block; min-width: 0; }
+.woocommerce-account .aurex-dash a span { display: block; margin-top: 0.25rem; color: var(--aurex-muted); font-size: var(--aurex-fs-sm); font-weight: 400; }
+
+/* Orders and tables. */
+.woocommerce-account .shop_table, .woocommerce-order-tracking .shop_table, .woocommerce .order_details { width: 100%; font-size: var(--aurex-fs-sm); }
+.woocommerce-account .woocommerce-orders-table :is(th, td), .woocommerce .woocommerce-table--order-details :is(th, td) { padding: 0.7rem 0.6rem; overflow-wrap: anywhere; }
+body.woocommerce-account .woocommerce .woocommerce-orders-table .button { width: auto; margin: 0.15rem; }
+
+/* The theme makes content tables scrollable blocks; order tables must fill their column. */
+body.woocommerce-account .aurex-entry__content table.shop_table { display: table; overflow: visible; }
+
+/* WooCommerce hides table headers on small screens; keep the order number visible. */
+@media (max-width: 768px) {
+	body.woocommerce-account .woocommerce table.woocommerce-orders-table tbody th { display: flex !important; justify-content: space-between; gap: 1rem; }
+	body.woocommerce-account .woocommerce table.woocommerce-orders-table tbody th::before { content: attr(data-title) ":"; }
+}
+
+/* Addresses and account details. */
+body.woocommerce-account .woocommerce .woocommerce-Addresses,
+body.woocommerce-account .woocommerce .woocommerce-columns--addresses { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--aurex-space-4); }
+.woocommerce-Address { min-width: 0; padding: 1.25rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius); background: var(--aurex-surface); }
+.woocommerce-account fieldset { min-width: 0; margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius-sm); }
+
+/* Order tracking page (and the login form WooCommerce shows there). */
+body .woocommerce form.login { width: 100%; max-width: 560px; margin: 0; }
+body.page-template .woocommerce form.login .button { width: 100%; min-height: 48px; border-color: var(--aurex-blue); border-radius: var(--aurex-radius-pill); background: var(--aurex-blue); color: var(--aurex-white); }
+.woocommerce form.track_order { width: 100%; max-width: 560px; margin: 0; padding: 1.25rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius); background: var(--aurex-surface); }
+
+@media (min-width: 480px) {
+	.woocommerce-account .aurex-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+	.aurex-auth-switch { display: none; }
+	body.woocommerce-account .woocommerce #customer_login { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	body.woocommerce-account .woocommerce #customer_login > div { padding: 1.75rem; }
+	body.woocommerce-account .woocommerce .woocommerce-Addresses,
+	body.woocommerce-account .woocommerce .woocommerce-columns--addresses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.woocommerce-MyAccount-navigation ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+	body.woocommerce-account.logged-in .woocommerce { grid-template-columns: 230px minmax(0, 1fr); gap: var(--aurex-space-6); }
+	.woocommerce-MyAccount-navigation ul { grid-template-columns: minmax(0, 1fr); }
+	.woocommerce-MyAccount-navigation a { justify-content: flex-start; text-align: left; }
+}

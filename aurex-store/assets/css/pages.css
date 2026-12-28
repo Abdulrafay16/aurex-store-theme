@@ -1,0 +1,26 @@
+/* Informational pages: About, Contact, Help Center, Track Order, Wishlist. */
+.aurex-page { padding-block: var(--aurex-space-6) var(--aurex-section); }
+.aurex-page__head { max-width: 760px; margin-bottom: var(--aurex-space-6); }
+.aurex-page__head h1 { margin: 0 0 0.5rem; font-size: var(--aurex-fs-2xl); }
+.aurex-page__head p { margin: 0; color: var(--aurex-muted); font-size: var(--aurex-fs-md); }
+.aurex-cards { display: grid; gap: var(--aurex-space-4); margin: var(--aurex-space-5) 0; }
+.aurex-card { padding: 1.5rem; border: 1px solid var(--aurex-border); border-radius: var(--aurex-radius); background: var(--aurex-surface); }
+.aurex-card h2, .aurex-card h3 { margin: 0 0 0.4rem; font-size: var(--aurex-fs-md); }
+.aurex-card p { margin: 0; color: var(--aurex-muted); }
+.aurex-help { display: grid; gap: var(--aurex-space-6); }
+.aurex-help__nav { display: flex; gap: 0.5rem; margin-inline: calc(var(--aurex-gutter) * -1); padding: 0 var(--aurex-gutter); overflow-x: auto; }
+.aurex-help section { scroll-margin-top: calc(var(--aurex-header-h) + 1rem); }
+.aurex-help section h2 { margin: 0 0 var(--aurex-space-4); font-size: var(--aurex-fs-xl); }
+.aurex-faq details { border-bottom: 1px solid var(--aurex-border); }
+.aurex-faq summary { padding: 1rem 2rem 1rem 0; position: relative; color: var(--aurex-text-hi); font-weight: 650; cursor: pointer; list-style: none; }
+.aurex-faq summary::-webkit-details-marker { display: none; }
+.aurex-faq summary::after { content: "+"; position: absolute; right: 0.25rem; top: 0.85rem; color: var(--aurex-blue); font-size: 1.4rem; line-height: 1; }
+.aurex-faq details[open] summary::after { content: "\2212"; }
+.aurex-faq details p { margin: 0 0 1rem; color: var(--aurex-muted); }
+.aurex-policy p, .aurex-policy li { color: var(--aurex-text); max-width: 70ch; }
+.aurex-contact-form { display: grid; gap: 1rem; max-width: 560px; }
+.aurex-contact-form label { display: grid; gap: 0.35rem; color: var(--aurex-text-hi); font-size: var(--aurex-fs-sm); font-weight: 600; }
+.aurex-contact-form :is(input, textarea) { width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--aurex-border-strong); border-radius: var(--aurex-radius-sm); font: inherit; }
+.aurex-contact-form .aurex-hp { position: absolute; left: -9999px; }
+.aurex-empty { padding: var(--aurex-space-7) 1rem; text-align: center; color: var(--aurex-muted); }
+@media (min-width: 768px) { .aurex-cards { grid-template-columns: repeat(3, 1fr); } .aurex-help { grid-template-columns: 220px minmax(0, 1fr); } .aurex-help__nav { position: sticky; top: calc(var(--aurex-header-h) + 1rem); flex-direction: column; align-self: start; margin: 0; padding: 0; overflow: visible; } }

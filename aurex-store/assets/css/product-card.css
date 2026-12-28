@@ -1,0 +1,24 @@
+/* Product card, shared by the homepage, shop, product and wishlist pages. */
+.aurex-product-card { display: flex; flex-direction: column; min-width: 0; }
+.aurex-product-card__media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--aurex-radius); background: var(--aurex-surface-2); }
+.aurex-section--grey .aurex-product-card__media { background: var(--aurex-surface); }
+.aurex-product-card__image { width: 100%; height: 100%; padding: 8%; object-fit: contain; mix-blend-mode: multiply; transition: transform 500ms var(--aurex-ease); }
+.aurex-product-card:hover .aurex-product-card__image { transform: scale(1.04); }
+.aurex-product-card__badges { position: absolute; top: 0.6rem; left: 0.6rem; display: flex; gap: 0.35rem; }
+.aurex-product-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.25rem; padding-top: 0.85rem; }
+.aurex-product-card__category { margin: 0; color: var(--aurex-muted); font-size: 0.8125rem; }
+.aurex-product-card__title { margin: 0; font-size: 1rem; line-height: 1.3; letter-spacing: -0.01em; }
+.aurex-product-card__title a { color: var(--aurex-text-hi); text-decoration: none; }
+.aurex-product-card__title a:hover { color: var(--aurex-blue); }
+.aurex-product-card__price { color: var(--aurex-text-hi); font-size: 0.9375rem; font-weight: 650; }
+.aurex-product-card__price del { margin-right: 0.35rem; color: var(--aurex-muted); font-weight: 400; }
+.aurex-product-card__price ins { text-decoration: none; }
+.aurex-product-card__action { margin-top: auto; padding-top: 0.75rem; }
+
+/* WooCommerce's own buttons inside cards and the showcase. */
+.aurex-product-card .button,
+.aurex-showcase .button { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0.55rem 1rem; border: 1px solid var(--aurex-border-strong); border-radius: var(--aurex-radius-pill); background: transparent; color: var(--aurex-text-hi); font-size: 0.875rem; font-weight: 650; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--aurex-fast) ease, color var(--aurex-fast) ease, border-color var(--aurex-fast) ease; }
+.aurex-product-card .button:hover { border-color: var(--aurex-blue); background: var(--aurex-blue); color: var(--aurex-white); }
+.aurex-product-card .button.loading, .aurex-showcase .button.loading { opacity: 0.6; pointer-events: none; }
+.aurex-product-card .button.added { border-color: var(--aurex-blue); background: var(--aurex-blue); color: var(--aurex-white); }
+.aurex-product-card .added_to_cart, .aurex-showcase .added_to_cart { display: block; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; text-align: center; }
