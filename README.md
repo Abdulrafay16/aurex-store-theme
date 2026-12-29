@@ -1,5 +1,12 @@
 # AUREX Store — WordPress & WooCommerce Theme
 
+## Screenshots
+
+<p>
+  <img src="screenshots/aurex-laptop.png" alt="AUREX Store on laptop" width="74%" valign="top">
+  <img src="screenshots/aurex-mobile.png" alt="AUREX Store on mobile" width="22%" valign="top">
+</p>
+
 Custom classic WordPress theme for an electronics store.
 
 **Live demo:** https://aurex.page.gd/
