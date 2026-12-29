@@ -2,9 +2,11 @@
 
 ## Screenshots
 
+👉 [**Open website**](https://aurex.page.gd/)
+
 <p>
-  <img src="screenshots/aurex-laptop.png" alt="AUREX Store on laptop" width="74%" valign="top">
-  <img src="screenshots/aurex-mobile.png" alt="AUREX Store on mobile" width="22%" valign="top">
+  <a href="https://aurex.page.gd/"><img src="screenshots/aurex-laptop.png" alt="AUREX Store on laptop" width="74%" valign="top"></a>
+  <a href="https://aurex.page.gd/"><img src="screenshots/aurex-mobile.png" alt="AUREX Store on mobile" width="22%" valign="top"></a>
 </p>
 
 Custom classic WordPress theme for an electronics store.
